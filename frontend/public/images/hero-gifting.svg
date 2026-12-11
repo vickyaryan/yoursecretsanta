@@ -1,0 +1,21 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 900' width='1200' height='900'>
+  <defs>
+    <linearGradient id='hbg' x1='0' y1='0' x2='1' y2='1'>
+      <stop offset='0%' stop-color='#F7F1E8'/>
+      <stop offset='55%' stop-color='#EDE2D1'/>
+      <stop offset='100%' stop-color='#E2D1B8'/>
+    </linearGradient>
+  </defs>
+  <rect width='1200' height='900' fill='url(#hbg)'/>
+  <circle cx='650' cy='440' r='320' fill='#6B1D2F' fill-opacity='0.06'/>
+  <circle cx='520' cy='460' r='220' fill='#C8A25A' fill-opacity='0.12'/>
+  <g transform='translate(600, 460)'>
+    <rect x='-180' y='-110' width='360' height='250' rx='20' fill='#FFFFFF' stroke='#C8A25A' stroke-width='3'/>
+    <rect x='-195' y='-140' width='390' height='46' rx='10' fill='#6B1D2F'/>
+    <rect x='-22' y='-140' width='44' height='280' fill='#C8A25A' fill-opacity='0.88'/>
+    <path d='M0,-140 C-55,-210 -120,-165 -60,-138 C-10,-120 0,-140 0,-140 Z' fill='#C8A25A'/>
+    <path d='M0,-140 C55,-210 120,-165 60,-138 C10,-120 0,-140 0,-140 Z' fill='#C8A25A'/>
+    <circle cx='0' cy='-140' r='16' fill='#6B1D2F' stroke='#E8D8B5' stroke-width='3'/>
+  </g>
+  <text x='600' y='770' text-anchor='middle' font-family='Georgia, serif' font-style='italic' font-size='28' fill='#5E504B'>Handcrafted Luxury Gift Packaging</text>
+</svg>

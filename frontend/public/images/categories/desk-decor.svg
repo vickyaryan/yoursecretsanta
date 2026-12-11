@@ -1,0 +1,10 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 720' width='600' height='720'>
+  <rect width='600' height='720' fill='#F3EDE3'/>
+  <rect x='24' y='24' width='552' height='672' rx='20' fill='#FAF7F2' stroke='#C8A25A' stroke-opacity='0.45'/>
+  <circle cx='300' cy='290' r='130' fill='#5E504B' fill-opacity='0.1'/>
+  <rect x='230' y='220' width='140' height='140' rx='18' fill='#FFFFFF' stroke='#5E504B' stroke-width='3'/>
+  <line x1='300' y1='220' x2='300' y2='360' stroke='#C8A25A' stroke-width='3'/>
+  <line x1='230' y1='290' x2='370' y2='290' stroke='#C8A25A' stroke-width='3'/>
+  <text x='300' y='520' text-anchor='middle' font-family='Georgia, serif' font-size='34' font-weight='600' fill='#1E1614'>Desk & Home Decor</text>
+  <text x='300' y='562' text-anchor='middle' font-family='system-ui, sans-serif' font-size='14' letter-spacing='3' fill='#5E504B'>CURATED COLLECTION</text>
+</svg>

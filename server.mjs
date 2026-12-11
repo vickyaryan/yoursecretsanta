@@ -1,0 +1,98 @@
+import fs from 'node:fs';
+import http from 'node:http';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const require = createRequire(import.meta.url);
+
+// Lightweight .env loader (does not overwrite host-injected env vars like Hostinger PORT)
+function loadEnvFile(filePath) {
+  if (!fs.existsSync(filePath)) return;
+  const content = fs.readFileSync(filePath, 'utf8');
+  for (const rawLine of content.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    const eqIdx = line.indexOf('=');
+    if (eqIdx === -1) continue;
+    const key = line.slice(0, eqIdx).trim();
+    let val = line.slice(eqIdx + 1).trim();
+    if (
+      (val.startsWith('"') && val.endsWith('"')) ||
+      (val.startsWith("'") && val.endsWith("'"))
+    ) {
+      val = val.slice(1, -1);
+    }
+    if (!(key in process.env)) {
+      process.env[key] = val;
+    }
+  }
+}
+
+loadEnvFile(path.join(__dirname, '.env'));
+loadEnvFile(path.join(__dirname, 'backend', '.env'));
+
+const port = Number(process.env.PORT) || 3000;
+const hostname = process.env.HOSTNAME || '0.0.0.0';
+const dev = process.argv.includes('--dev');
+
+async function startUnifiedServer() {
+  // 1. Boot NestJS Backend (in-memory Express adapter, no separate port)
+  const { createUnifiedBackend } = await import('./backend/dist/unified.js');
+  const { app: nestApp, expressApp, apiPrefix } = await createUnifiedBackend();
+
+  // 2. Boot Next.js Frontend
+  const next = require(path.join(__dirname, 'frontend', 'node_modules', 'next'));
+  const nextApp = next({
+    dev,
+    dir: path.join(__dirname, 'frontend'),
+  });
+  const nextHandler = nextApp.getRequestHandler();
+  await nextApp.prepare();
+
+  const apiBasePath = `/${apiPrefix.replace(/^\/+|\/+$/g, '')}`;
+
+  // 3. Unified HTTP dispatcher on ONE port
+  const server = http.createServer((req, res) => {
+    const url = req.url || '/';
+    if (
+      url === apiBasePath ||
+      url.startsWith(`${apiBasePath}/`) ||
+      url.startsWith(`${apiBasePath}?`) ||
+      url === '/api/docs' ||
+      url.startsWith('/api/docs/') ||
+      url.startsWith('/api/docs-json')
+    ) {
+      return expressApp(req, res);
+    }
+    return nextHandler(req, res);
+  });
+
+  server.listen(port, hostname, () => {
+    console.log(
+      `[YourSecretSanta Unified] Running on http://${hostname}:${port}`,
+    );
+    console.log(
+      `[YourSecretSanta Unified] Storefront & Dashboards: / | API: ${apiBasePath} | Swagger: /api/docs`,
+    );
+  });
+
+  const shutdown = async (signal) => {
+    console.log(`\nReceived ${signal}, shutting down gracefully...`);
+    server.close(async () => {
+      await nestApp.close();
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(1), 10000).unref();
+  };
+
+  process.on('SIGINT', () => shutdown('SIGINT'));
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+}
+
+startUnifiedServer().catch((err) => {
+  console.error('Failed to start unified server:', err);
+  process.exit(1);
+});

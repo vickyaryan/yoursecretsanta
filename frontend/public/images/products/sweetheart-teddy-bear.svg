@@ -1,0 +1,21 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 960' width='800' height='960'>
+  <defs>
+    <linearGradient id='bg' x1='0' y1='0' x2='1' y2='1'>
+      <stop offset='0%' stop-color='#FAF7F2'/>
+      <stop offset='100%' stop-color='#EFE6D8'/>
+    </linearGradient>
+    <radialGradient id='glow' cx='50%' cy='42%' r='42%'>
+      <stop offset='0%' stop-color='#6B1D2F' stop-opacity='0.18'/>
+      <stop offset='100%' stop-color='#6B1D2F' stop-opacity='0'/>
+    </radialGradient>
+  </defs>
+  <rect width='800' height='960' fill='url(#bg)'/>
+  <rect x='32' y='32' width='736' height='896' rx='24' fill='none' stroke='#C8A25A' stroke-opacity='0.35' stroke-width='1.5'/>
+  <circle cx='400' cy='410' r='260' fill='url(#glow)'/>
+  <circle cx='400' cy='410' r='185' fill='#FFFFFF' fill-opacity='0.75' stroke='#E6DDD0' stroke-width='1.5'/>
+  <g transform='translate(400, 410)'><circle cx='-42' cy='-56' r='22' fill='#D9B38C' stroke='#5E504B' stroke-width='2.5'/><circle cx='42' cy='-56' r='22' fill='#D9B38C' stroke='#5E504B' stroke-width='2.5'/><circle cx='0' cy='-16' r='48' fill='#E5C7A6' stroke='#5E504B' stroke-width='2.5'/><ellipse cx='0' cy='48' rx='46' ry='42' fill='#E5C7A6' stroke='#5E504B' stroke-width='2.5'/><path d='M0,30 C-14,16 -32,32 -16,50 L0,66 L16,50 C32,32 14,16 0,30 Z' fill='#6B1D2F'/></g>
+  <text x='400' y='735' text-anchor='middle' font-family='Georgia, serif' font-size='34' font-weight='600' fill='#1E1614'>Sweetheart Teddy Bear</text>
+  <text x='400' y='778' text-anchor='middle' font-family='system-ui, sans-serif' font-size='16' letter-spacing='3' fill='#6B1D2F'>CLASSIC PLUSH</text>
+  <line x1='340' y1='815' x2='460' y2='815' stroke='#C8A25A' stroke-width='1.5'/>
+  <text x='400' y='852' text-anchor='middle' font-family='Georgia, serif' font-style='italic' font-size='18' fill='#5E504B'>YourSecretSanta Signature</text>
+</svg>

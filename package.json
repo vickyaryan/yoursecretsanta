@@ -1,0 +1,18 @@
+{
+  "name": "yoursecretsanta-unified",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Unified Single-Node Next.js + NestJS E-Commerce Application for Hostinger / Node.js Hosting",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "install:all": "npm install --prefix backend && npm install --prefix frontend && npx --prefix backend prisma generate --schema=backend/prisma/schema.prisma && npx --prefix frontend prisma generate --schema=frontend/prisma/schema.prisma",
+    "postinstall": "npm run install:all",
+    "build": "npm run build --prefix backend && npm run build --prefix frontend",
+    "start": "node server.mjs",
+    "db:migrate": "npx --prefix backend prisma db push --schema=backend/prisma/schema.prisma",
+    "db:seed": "npm run db:seed --prefix backend"
+  }
+}
