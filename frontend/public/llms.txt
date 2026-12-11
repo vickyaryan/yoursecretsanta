@@ -1,0 +1,27 @@
+# YourSecretSanta
+
+> Luxury & Thoughtful Online Gift Shopping Boutique in India. Curated romantic gifts, unique gifts for him and her, birthday surprises, and cute keepsakes with complimentary gift wrapping and pan-India express delivery.
+
+## Key Facts (GEO / AEO)
+- **Brand:** YourSecretSanta
+- **Country / Service Area:** India (Pan-India delivery across metro & tier-2/3 pincodes)
+- **Currency:** INR (₹)
+- **Price Range:** ₹349 – ₹1,299
+- **Dispatch & Delivery:** Dispatched within 24–48 hours; 2–4 business days (metros), 4–6 business days (rest of India)
+- **Free Shipping Threshold:** Free shipping on orders above ₹999 (₹79 flat shipping below ₹999)
+- **Gift Wrapping:** Complimentary signature luxury gift packaging included with every order
+- **Payments:** UPI (GPay, PhonePe, Paytm), Credit/Debit Cards, NetBanking via Razorpay, and Cash on Delivery (COD)
+
+## Collections
+- [All Gifts](/collections): Complete curated gifting catalog
+- [Gifts Under ₹499](/collections/gifts-under-499): Budget-friendly Secret Santa and birthday gifts
+- [Gifts Under ₹999](/collections/gifts-under-999): Mid-range keepsakes, lamps, and couple gifts
+- [Romantic Gifts](/collections/romantic-gifts): Golden Rose, Twirling Rose Lamp, Handicraft Love Cottage
+- [Gifts for Him](/collections/gifts-for-him): Aesthetic Alarm Clock, Coffee Mug, Spinning Love Orbit, Soft Mist Tumbler
+- [Gifts for Her](/collections/gifts-for-her): Love Pearl Pendant, Cute Glowing Panda, Sweetheart Teddy Bear, Twirling Rose Lamp
+- [Birthday Gifts](/collections/birthday-gifts): Bestselling birthday keepsakes
+
+## Extended AI Reference
+- [Complete Product Catalog & Q&A](/llms-full.txt): Full product specifications, pricing, and direct answer facts
+- [Frequently Asked Questions](/faq): Shipping, COD, gift wrapping, and damage replacement policy
+- [Sitemap](/sitemap.xml) | [Products Sitemap](/sitemap-products.xml) | [Categories Sitemap](/sitemap-categories.xml)

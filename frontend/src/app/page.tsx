@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { Suspense } from "react";
@@ -210,15 +211,33 @@ async function HomepageCatalogueSections() {
   );
 }
 
+export const metadata: Metadata = {
+  alternates: {
+    canonical: "/",
+    types: {
+      "text/plain": "/llms.txt",
+    },
+  },
+};
+
 export default function HomePage() {
   const siteUrl = getSiteUrl();
 
   const orgJsonLd = {
     "@context": "https://schema.org",
-    "@type": "Organization",
+    "@type": ["Organization", "OnlineStore"],
     name: "YourSecretSanta",
     url: siteUrl,
     logo: `${siteUrl}/images/hero-gifting.svg`,
+    description:
+      "Luxury Indian online gifting boutique offering romantic gifts, birthday keepsakes, cute plush toys, and desk decor with complimentary gift wrapping.",
+    areaServed: {
+      "@type": "Country",
+      name: "India",
+    },
+    currenciesAccepted: "INR",
+    priceRange: "₹349 - ₹1299",
+    paymentAccepted: "UPI, Credit Card, Debit Card, NetBanking, Cash on Delivery",
     contactPoint: {
       "@type": "ContactPoint",
       telephone: "+91-98765-43210",
@@ -226,6 +245,37 @@ export default function HomePage() {
       areaServed: "IN",
       availableLanguage: ["English", "Hindi"],
     },
+  };
+
+  const homeFaqJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: [
+      {
+        "@type": "Question",
+        name: "What are the best affordable gifts under ₹499 in India on YourSecretSanta?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "Popular gifts under ₹499 include the Coffee Mug (₹349), Aesthetic Alarm Clock (₹449), Sweetheart Teddy Bear (₹479), and Golden Rose (₹499), all with complimentary gift wrapping.",
+        },
+      },
+      {
+        "@type": "Question",
+        name: "Does YourSecretSanta offer free gift wrapping and Cash on Delivery (COD)?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "Yes. Every order includes complimentary signature gift packaging, and Cash on Delivery (COD) is supported alongside Razorpay UPI, cards, and netbanking.",
+        },
+      },
+      {
+        "@type": "Question",
+        name: "How fast is gift delivery across India?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "Orders are dispatched within 24–48 hours, with delivery in 2–4 business days for metro cities and 4–6 business days across the rest of India. Shipping is free above ₹999.",
+        },
+      },
+    ],
   };
 
   const websiteJsonLd = {
@@ -249,6 +299,10 @@ export default function HomePage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(homeFaqJsonLd) }}
       />
 
       {/* 3, 4, 5: Hero Section + Animated Headline + CTAs */}

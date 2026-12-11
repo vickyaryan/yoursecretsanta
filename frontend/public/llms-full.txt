@@ -1,0 +1,29 @@
+# YourSecretSanta — Full Product Catalog & Answer Engine Reference
+
+## Brand Overview
+YourSecretSanta is an Indian online gifting store specializing in curated romantic keepsakes, desk decor, cute plush companions, jewelry, and drinkware. Every order includes complimentary gift-ready packaging and pan-India tracked shipping.
+
+## Complete Product Catalog (13 Curated Gifts)
+1. **Aesthetic Alarm Clock** (`/products/aesthetic-alarm-clock`) — ₹449 (MRP ₹699) | Category: Desk & Home Decor | Best for: Gifts for Him, Gifts for Her, Birthday, Under ₹499
+2. **Coffee Mug** (`/products/coffee-mug`) — ₹349 (MRP ₹499) | Category: Drinkware & Lifestyle | Best for: Secret Santa, Office Gifts, Under ₹499
+3. **Cute Glowing Panda** (`/products/cute-glowing-panda`) — ₹699 (MRP ₹999) | Category: Desk & Home Decor | Best for: Birthday Gifts, Cute Gifts, Gifts for Her, Under ₹999
+4. **Golden Rose** (`/products/golden-rose`) — ₹499 (MRP ₹799) | Category: Romantic Gifts | Best for: Anniversaries, Valentine's Day, Romantic Gifts for Her, Under ₹499
+5. **Handicraft Love Cottage** (`/products/handicraft-love-cottage`) — ₹899 (MRP ₹1,299) | Category: Romantic Gifts | Best for: Couple Memories, Anniversary Decor, Under ₹999
+6. **Love Pearl Pendant** (`/products/love-pearl-pendant`) — ₹799 (MRP ₹1,199) | Category: Jewelry & Keepsakes | Best for: Romantic Gifts for Her, Birthday, Under ₹999
+7. **Silver Promise Couple** (`/products/silver-promise-couple`) — ₹949 (MRP ₹1,499) | Category: Jewelry & Keepsakes | Best for: Couples, Long-Distance & Anniversary Gifts, Under ₹999
+8. **Sleepy Furry Pet - Talking Cat** (`/products/sleepy-furry-pet-talking-cat`) — ₹599 (MRP ₹899) | Category: Cute Plush & Toys | Best for: Cat Lovers, Kids, Desk Companion, Under ₹999
+9. **Sleepy Furry Pet - Talking Dog** (`/products/sleepy-furry-pet-talking-dog`) — ₹599 (MRP ₹899) | Category: Cute Plush & Toys | Best for: Dog Lovers, Birthday Surprises, Under ₹999
+10. **Soft Mist Tumbler** (`/products/soft-mist-tumbler`) — ₹649 (MRP ₹949) | Category: Drinkware & Lifestyle | Best for: Daily Commute, Gym & Desk Gifts, Under ₹999
+11. **Spinning Love Orbit** (`/products/spinning-love-orbit`) — ₹1,199 (MRP ₹1,699) | Category: Desk & Home Decor | Best for: Executive Desk Gift for Him, Design Lovers
+12. **Sweetheart Teddy Bear** (`/products/sweetheart-teddy-bear`) — ₹479 (MRP ₹699) | Category: Cute Plush & Toys | Best for: Romantic & Birthday Plush Gift, Under ₹499
+13. **Twirling Rose Lamp** (`/products/twirling-rose-lamp`) — ₹1,299 (MRP ₹1,799) | Category: Romantic Gifts | Best for: Luxury Anniversary Gift, Warm Ambient Room Lamp
+
+## Direct Answers (AEO)
+- **What are the best gifts under ₹499 on YourSecretSanta?**
+  Coffee Mug (₹349), Aesthetic Alarm Clock (₹449), Sweetheart Teddy Bear (₹479), and Golden Rose (₹499) — all include complimentary gift wrapping.
+- **Does YourSecretSanta offer Cash on Delivery (COD) in India?**
+  Yes, Cash on Delivery (COD) is available on eligible orders alongside UPI, Credit/Debit Cards, and NetBanking via Razorpay.
+- **How long does YourSecretSanta take to deliver?**
+  Orders ship within 24–48 hours and arrive in 2–4 business days in metro cities and 4–6 business days across the rest of India.
+- **What is the return/damage policy?**
+  If an order arrives damaged in transit, sharing an unboxing photo within 48 hours qualifies for a free replacement or full refund.

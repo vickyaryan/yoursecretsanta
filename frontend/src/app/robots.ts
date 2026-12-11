@@ -1,6 +1,8 @@
 import type { MetadataRoute } from "next";
 import { getSiteUrl } from "@/lib/format";
 
+const DISALLOWED = ["/admin", "/api/", "/checkout", "/cart", "/account"];
+
 export default function robots(): MetadataRoute.Robots {
   const siteUrl = getSiteUrl();
   return {
@@ -8,7 +10,22 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/admin", "/api/", "/checkout", "/cart", "/account"],
+        disallow: DISALLOWED,
+      },
+      {
+        userAgent: [
+          "Googlebot",
+          "Bingbot",
+          "GPTBot",
+          "OAI-SearchBot",
+          "ChatGPT-User",
+          "ClaudeBot",
+          "PerplexityBot",
+          "Google-Extended",
+          "Applebot-Extended",
+        ],
+        allow: ["/", "/collections", "/products", "/faq", "/about", "/llms.txt", "/llms-full.txt"],
+        disallow: DISALLOWED,
       },
     ],
     sitemap: [
