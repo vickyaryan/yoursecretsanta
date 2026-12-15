@@ -1,6 +1,7 @@
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import type { Job, Queue } from 'bullmq';
+import nodemailer from 'nodemailer';
 import { PrismaService } from '../../database/prisma.service.js';
 
 export interface NotificationJobData {
@@ -54,6 +55,65 @@ export class NotificationsService {
       this.logger.warn(`Failed to queue notification: ${(err as Error).message}`);
       return null;
     }
+  }
+
+  async sendEmailNow(params: {
+    to: string;
+    subject: string;
+    text: string;
+    html?: string;
+    userId?: string;
+  }): Promise<{ delivered: boolean; reason?: string }> {
+    const host = process.env.SMTP_HOST;
+    const port = Number(process.env.SMTP_PORT || 587);
+    const user = process.env.SMTP_USER;
+    const pass = process.env.SMTP_PASS;
+    const from = process.env.EMAIL_FROM || user || 'noreply@paidaqhua.com';
+
+    let delivered = false;
+    let reason: string | undefined;
+
+    if (host && user && pass) {
+      try {
+        const transporter = nodemailer.createTransport({
+          host,
+          port,
+          secure: port === 465,
+          auth: { user, pass },
+        });
+        await transporter.sendMail({
+          from,
+          to: params.to,
+          subject: params.subject,
+          text: params.text,
+          html: params.html || params.text,
+        });
+        delivered = true;
+      } catch (err) {
+        reason = (err as Error).message;
+        this.logger.warn(`SMTP email send failed: ${reason}`);
+      }
+    } else {
+      reason = 'SMTP not configured';
+      this.logger.log(
+        `[SMTP not configured] Would send email to ${params.to} | Subject: ${params.subject}`,
+      );
+    }
+
+    await this.prisma.notification
+      .create({
+        data: {
+          userId: params.userId || null,
+          channel: 'EMAIL',
+          recipient: params.to,
+          subject: params.subject,
+          body: params.text,
+          status: delivered ? 'SENT' : 'FAILED',
+        },
+      })
+      .catch(() => {});
+
+    return { delivered, reason };
   }
 }
 

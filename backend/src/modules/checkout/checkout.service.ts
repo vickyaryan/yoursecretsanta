@@ -167,14 +167,23 @@ export class CheckoutService {
     const totalAmount = discountedSubtotal + shippingCost;
     const orderNumber = this.generateOrderNumber();
 
+    const normalizedEmail = dto.customerEmail.toLowerCase().trim();
+    const existingUser = !userId
+      ? await this.prisma.user.findUnique({
+          where: { email: normalizedEmail },
+          select: { id: true },
+        })
+      : null;
+    const resolvedUserId = userId || existingUser?.id || null;
+
     const order = await this.prisma.$transaction(async (tx) => {
       const created = await tx.order.create({
         data: {
           orderNumber,
           idempotencyKey: dto.idempotencyKey || null,
-          userId: userId || null,
+          userId: resolvedUserId,
           customerName: dto.customerName,
-          customerEmail: dto.customerEmail,
+          customerEmail: normalizedEmail,
           customerPhone: dto.customerPhone,
           shippingAddress: dto.shippingAddress as unknown as object,
           subtotal,
@@ -231,13 +240,16 @@ export class CheckoutService {
 
     // Non-blocking BullMQ notification
     void this.notifications.enqueue({
-      userId,
+      userId: resolvedUserId || undefined,
       channel: 'EMAIL',
-      recipient: dto.customerEmail,
+      recipient: normalizedEmail,
       subject: `Order ${order.orderNumber} Received — YourSecretSanta`,
       body: `Thank you ${dto.customerName}! Your order ${order.orderNumber} totaling ₹${totalAmount} has been created.`,
     });
 
-    return order;
+    return {
+      ...order,
+      requiresAccountSetup: !resolvedUserId,
+    };
   }
 }

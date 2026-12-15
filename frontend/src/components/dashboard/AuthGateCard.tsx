@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -40,6 +41,18 @@ export function AuthGateCard({
   const regForm = useForm<z.infer<typeof registerFormSchema>>({
     resolver: zodResolver(registerFormSchema),
   });
+
+  useEffect(() => {
+    if (typeof window === "undefined" || adminOnly) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("mode") === "register") {
+      setMode("register");
+      const emailParam = params.get("email");
+      if (emailParam) {
+        regForm.setValue("email", emailParam);
+      }
+    }
+  }, [adminOnly, regForm]);
 
   const onLogin = async (values: z.infer<typeof loginFormSchema>) => {
     setServerError(null);
@@ -142,6 +155,17 @@ export function AuthGateCard({
             >
               {loginForm.formState.isSubmitting ? "Signing in..." : "Sign In"}
             </button>
+
+            {!adminOnly && (
+              <div className="text-right">
+                <Link
+                  href="/forgot-password"
+                  className="text-xs font-medium text-burgundy hover:underline"
+                >
+                  Forgot password?
+                </Link>
+              </div>
+            )}
           </form>
         ) : (
           <form onSubmit={regForm.handleSubmit(onRegister)} className="mt-6 space-y-4">

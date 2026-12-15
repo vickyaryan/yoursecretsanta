@@ -3,6 +3,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -11,6 +12,7 @@ import argon2 from 'argon2';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import { PrismaService } from '../../database/prisma.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import type {
   ForgotPasswordDto,
   GoogleAuthDto,
@@ -27,6 +29,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
     private readonly config: ConfigService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   private hashToken(token: string): string {
@@ -121,6 +124,14 @@ export class AuthService {
       },
     });
 
+    // Link any previous guest orders placed with this email
+    await this.prisma.order
+      .updateMany({
+        where: { customerEmail: email, userId: null },
+        data: { userId: user.id },
+      })
+      .catch(() => {});
+
     const tokens = await this.issueTokens(user, meta);
     return {
       accessToken: tokens.accessToken,
@@ -175,6 +186,14 @@ export class AuthService {
         data: { failedLoginAttempts: 0, lockedUntil: null },
       });
     }
+
+    // Link any previous guest orders placed with this email
+    await this.prisma.order
+      .updateMany({
+        where: { customerEmail: email, userId: null },
+        data: { userId: user.id },
+      })
+      .catch(() => {});
 
     const tokens = await this.issueTokens(user, meta);
     return {
@@ -274,19 +293,40 @@ export class AuthService {
   async forgotPassword(dto: ForgotPasswordDto) {
     const email = dto.email.toLowerCase().trim();
     const user = await this.prisma.user.findUnique({ where: { email } });
-    if (user) {
-      const rawToken = crypto.randomBytes(32).toString('hex');
-      await this.prisma.user.update({
-        where: { id: user.id },
-        data: {
-          passwordResetToken: this.hashToken(rawToken),
-          passwordResetExpiresAt: new Date(Date.now() + 30 * 60 * 1000),
-        },
-      });
+    if (!user) {
+      throw new NotFoundException(
+        'No account found with this email address. Please create a profile first.',
+      );
     }
-    // Always return generic success to prevent email enumeration
+
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        passwordResetToken: this.hashToken(rawToken),
+        passwordResetExpiresAt: new Date(Date.now() + 30 * 60 * 1000),
+      },
+    });
+
+    const siteUrl = (
+      process.env.NEXT_PUBLIC_SITE_URL || 'https://paidaqhua.com'
+    ).replace(/\/+$/, '');
+    const resetLink = `${siteUrl}/reset-password?token=${rawToken}&email=${encodeURIComponent(email)}`;
+
+    const mailRes = await this.notifications.sendEmailNow({
+      userId: user.id,
+      to: email,
+      subject: 'Reset Your Password — YourSecretSanta',
+      text: `Hi ${user.name},\n\nClick the link below to reset your password (valid for 30 minutes):\n${resetLink}\n\nIf you did not request this, please ignore this email.`,
+      html: `<p>Hi ${user.name},</p><p>Click the button below to reset your password (valid for 30 minutes):</p><p><a href="${resetLink}" style="display:inline-block;padding:12px 24px;background:#6B1D2F;color:#fff;border-radius:24px;text-decoration:none;font-weight:bold;">Reset Password</a></p><p>Or copy this link: ${resetLink}</p>`,
+    });
+
     return {
-      message: 'If the email is registered, a password reset link has been queued.',
+      sent: true,
+      emailDelivered: mailRes.delivered,
+      message: mailRes.delivered
+        ? 'Password reset link has been sent to your email.'
+        : 'Password reset link generated. (SMTP email server is not configured yet in environment variables.)',
     };
   }
 
@@ -377,6 +417,14 @@ export class AuthService {
         },
       });
     }
+
+    // Link any previous guest orders placed with this email
+    await this.prisma.order
+      .updateMany({
+        where: { customerEmail: email, userId: null },
+        data: { userId: user.id },
+      })
+      .catch(() => {});
 
     const tokens = await this.issueTokens(user, meta);
     return {
