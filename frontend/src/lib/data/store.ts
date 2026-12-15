@@ -280,9 +280,15 @@ export async function getAllActiveProducts(): Promise<ProductCardDTO[]> {
 export async function getProductBySlug(slug: string): Promise<ProductCardDTO | null> {
   try {
     if (globalThis.__yssApi) {
-      const prod = await globalThis.__yssApi.getProductBySlug(slug);
-      if (prod) {
-        return mapBackendProduct(prod);
+      const prod = (await globalThis.__yssApi.getProductBySlug(slug)) as
+        | BackendProduct
+        | { product?: BackendProduct };
+      const raw =
+        prod && typeof prod === "object" && "product" in prod && prod.product
+          ? prod.product
+          : (prod as BackendProduct);
+      if (raw && raw.slug) {
+        return mapBackendProduct(raw);
       }
     }
     const res = await fetch(
@@ -293,9 +299,17 @@ export async function getProductBySlug(slug: string): Promise<ProductCardDTO | n
       },
     );
     if (res.ok) {
-      const json = (await res.json()) as { data?: BackendProduct };
+      const json = (await res.json()) as {
+        data?: BackendProduct | { product?: BackendProduct };
+      };
       if (json.data) {
-        return mapBackendProduct(json.data);
+        const raw =
+          "product" in json.data && json.data.product
+            ? json.data.product
+            : (json.data as BackendProduct);
+        if (raw && raw.slug) {
+          return mapBackendProduct(raw);
+        }
       }
     }
   } catch {

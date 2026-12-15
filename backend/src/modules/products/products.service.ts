@@ -1,4 +1,5 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import crypto from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service.js';
 import { NOT_DELETED } from '../../common/utils/prisma-filters.js';
@@ -43,7 +44,10 @@ export class ProductsService {
       reviewCount: true,
       createdAt: true,
       updatedAt: true,
-      images: { orderBy: { sortOrder: 'asc' as const } },
+      images: {
+        select: { id: true, url: true, alt: true, sortOrder: true },
+        orderBy: { sortOrder: 'asc' as const },
+      },
       variants: true,
       categories: { include: { category: true } },
       inventory: {
@@ -258,19 +262,52 @@ export class ProductsService {
     const count = await this.prisma.productImage.count({ where: { productId } });
     const uploaded = [];
     for (let i = 0; i < files.length; i++) {
-      const { url, publicId } = await this.cloudinary.uploadProductImage(files[i]);
-      const img = await this.prisma.productImage.create({
-        data: {
-          productId,
-          url,
-          cloudinaryPublicId: publicId,
-          alt: product.name,
-          sortOrder: count + i,
-        },
-      });
-      uploaded.push(img);
+      const file = files[i];
+      if (this.cloudinary.isConfigured()) {
+        const { url, publicId } = await this.cloudinary.uploadProductImage(file);
+        const img = await this.prisma.productImage.create({
+          data: {
+            productId,
+            url,
+            cloudinaryPublicId: publicId,
+            alt: product.name,
+            sortOrder: count + i,
+          },
+          select: { id: true, url: true, alt: true, sortOrder: true },
+        });
+        uploaded.push(img);
+      } else {
+        this.cloudinary.validateFile(file);
+        const id = crypto.randomUUID();
+        const img = await this.prisma.productImage.create({
+          data: {
+            id,
+            productId,
+            url: `/api/v1/products/images/${id}`,
+            cloudinaryPublicId: `db:${id}`,
+            data: new Uint8Array(file.buffer),
+            mimeType: file.mimetype,
+            alt: product.name,
+            sortOrder: count + i,
+          },
+          select: { id: true, url: true, alt: true, sortOrder: true },
+        });
+        uploaded.push(img);
+      }
     }
     return uploaded;
+  }
+
+  async getImageBinary(imageId: string) {
+    const img = await this.prisma.productImage.findUnique({
+      where: { id: imageId },
+      select: { data: true, mimeType: true },
+    });
+    if (!img || !img.data) throw new NotFoundException('Image not found');
+    return {
+      data: Buffer.from(img.data),
+      mimeType: img.mimeType || 'image/webp',
+    };
   }
 
   async deleteImage(productId: string, imageId: string) {
@@ -278,7 +315,7 @@ export class ProductsService {
       where: { id: imageId, productId },
     });
     if (!img) throw new NotFoundException('Image not found');
-    if (img.cloudinaryPublicId) {
+    if (img.cloudinaryPublicId && !img.cloudinaryPublicId.startsWith('db:')) {
       await this.cloudinary.deleteImage(img.cloudinaryPublicId);
     }
     await this.prisma.productImage.delete({ where: { id: imageId } });

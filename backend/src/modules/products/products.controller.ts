@@ -8,9 +8,11 @@ import {
   Patch,
   Post,
   Query,
+  Res,
   UploadedFiles,
   UseInterceptors,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Public, Roles } from '../../common/decorators/auth.decorators.js';
@@ -32,6 +34,19 @@ export class ProductsController {
   @ApiOperation({ summary: 'List products with search, filtering, sorting, and pagination' })
   findAll(@Query() query: ProductQueryDto) {
     return this.productsService.findAll(query);
+  }
+
+  @Public()
+  @Get('images/:imageId')
+  @ApiOperation({ summary: 'Serve uploaded product image from database' })
+  async serveImage(
+    @Param('imageId', ParseUUIDPipe) imageId: string,
+    @Res() res: Response,
+  ) {
+    const { data, mimeType } = await this.productsService.getImageBinary(imageId);
+    res.setHeader('Content-Type', mimeType);
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.send(data);
   }
 
   @Public()

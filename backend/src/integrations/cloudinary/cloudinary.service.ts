@@ -35,6 +35,10 @@ export class CloudinaryService {
     }
   }
 
+  isConfigured(): boolean {
+    return this.configured;
+  }
+
   validateFile(file: UploadedImageFile) {
     if (!file) {
       throw new BadRequestException('No image file provided');
