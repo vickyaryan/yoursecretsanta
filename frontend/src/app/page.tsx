@@ -62,11 +62,31 @@ const TESTIMONIALS = [
   },
 ];
 
+const CATEGORY_FALLBACK_IMAGES: Record<string, string> = {
+  "romantic-gifts": "/images/products/golden-rose.webp",
+  "birthday-gifts": "/images/products/sweetheart-teddy-bear.webp",
+  "cute-plush-toys": "/images/products/sleepy-furry-pet-cat.webp",
+  "desk-home-decor": "/images/products/cute-glowing-panda.webp",
+  "drinkware-lifestyle": "/images/products/coffee-mug.webp",
+  "jewelry-keepsakes": "/images/products/silver-promise-couple.webp",
+};
+
+function shuffleProducts<T>(items: T[]): T[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
 async function HomepageCatalogueSections() {
-  const [categories, products] = await Promise.all([
+  const [categories, rawProducts] = await Promise.all([
     getCategories(),
     getAllActiveProducts(),
   ]);
+
+  const products = shuffleProducts(rawProducts);
 
   const bestsellers = products.filter((p) => p.isBestseller);
   const trending = products.filter((p) => p.isTrending);
@@ -105,29 +125,40 @@ async function HomepageCatalogueSections() {
           </FadeInUp>
 
           <StaggerGrid className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-            {categories.slice(0, 6).map((cat) => (
-              <StaggerItem key={cat.id}>
-                <Link
-                  href={`/collections/${cat.slug}`}
-                  className="group block overflow-hidden rounded-2xl border border-border bg-surface transition hover:-translate-y-1 hover:shadow-md"
-                >
-                  <div className="relative aspect-[5/6] bg-surface-muted">
-                    <Image
-                      src={cat.imageUrl || "/images/categories/romantic-gifts.svg"}
-                      alt={cat.name}
-                      fill
-                      sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 16vw"
-                      className="object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                  </div>
-                  <div className="p-3 text-center">
-                    <h3 className="font-serif text-base font-semibold text-foreground group-hover:text-burgundy">
-                      {cat.name}
-                    </h3>
-                  </div>
-                </Link>
-              </StaggerItem>
-            ))}
+            {categories.slice(0, 6).map((cat) => {
+              const liveCatProduct = rawProducts.find(
+                (p) =>
+                  p.category.slug === cat.slug ||
+                  p.tags.includes(cat.slug.replace("-gifts", ""))
+              );
+              const catImg =
+                liveCatProduct?.images?.[0]?.url ||
+                CATEGORY_FALLBACK_IMAGES[cat.slug] ||
+                "/images/hero-gifting.svg";
+              return (
+                <StaggerItem key={cat.id}>
+                  <Link
+                    href={`/collections/${cat.slug}`}
+                    className="group block overflow-hidden rounded-2xl border border-border bg-surface transition hover:-translate-y-1 hover:shadow-md"
+                  >
+                    <div className="relative aspect-[5/6] bg-surface-muted">
+                      <Image
+                        src={catImg}
+                        alt={cat.name}
+                        fill
+                        sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 16vw"
+                        className="object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                    </div>
+                    <div className="p-3 text-center">
+                      <h3 className="font-serif text-base font-semibold text-foreground group-hover:text-burgundy">
+                        {cat.name}
+                      </h3>
+                    </div>
+                  </Link>
+                </StaggerItem>
+              );
+            })}
           </StaggerGrid>
         </div>
       </section>

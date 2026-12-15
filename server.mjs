@@ -43,6 +43,21 @@ async function startUnifiedServer() {
   const { createUnifiedBackend } = await import('./backend/dist/unified.js');
   const { app: nestApp, expressApp, apiPrefix } = await createUnifiedBackend();
 
+  const { ProductsService } = await import(
+    './backend/dist/modules/products/products.service.js'
+  );
+  const { CategoriesService } = await import(
+    './backend/dist/modules/categories/categories.service.js'
+  );
+  const productsService = nestApp.get(ProductsService);
+  const categoriesService = nestApp.get(CategoriesService);
+
+  globalThis.__yssApi = {
+    getProducts: (query = { limit: 100 }) => productsService.findAll(query),
+    getProductBySlug: (slug) => productsService.findBySlug(slug),
+    getCategories: () => categoriesService.findAll(false),
+  };
+
   // 2. Boot Next.js Frontend
   const next = require(path.join(__dirname, 'frontend', 'node_modules', 'next'));
   const nextApp = next({

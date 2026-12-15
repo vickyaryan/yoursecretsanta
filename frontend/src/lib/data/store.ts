@@ -195,8 +195,36 @@ function mapBackendProduct(p: BackendProduct): ProductCardDTO {
   };
 }
 
+declare global {
+  var __yssApi:
+    | {
+        getProducts: (query?: { limit?: number }) => Promise<{ items: BackendProduct[] }>;
+        getProductBySlug: (slug: string) => Promise<BackendProduct>;
+        getCategories: () => Promise<CategoryDTO[]>;
+      }
+    | undefined;
+}
+
 export async function getCategories(): Promise<CategoryDTO[]> {
   try {
+    if (globalThis.__yssApi) {
+      const rows = await globalThis.__yssApi.getCategories();
+      if (Array.isArray(rows) && rows.length > 0) {
+        return rows.map((c) => {
+          const fb = FALLBACK_CATEGORIES.find((f) => f.slug === c.slug);
+          return {
+            id: c.id,
+            name: c.name,
+            slug: c.slug,
+            description: c.description ?? fb?.description ?? null,
+            imageUrl: c.imageUrl ?? fb?.imageUrl ?? null,
+            seoTitle: c.seoTitle ?? fb?.seoTitle ?? null,
+            seoDescription: c.seoDescription ?? fb?.seoDescription ?? null,
+            isFeatured: c.isFeatured ?? fb?.isFeatured ?? true,
+          };
+        });
+      }
+    }
     const res = await fetch(`${getInternalApiBase()}/categories`, {
       cache: "no-store",
       signal: AbortSignal.timeout(2500),
@@ -227,6 +255,12 @@ export async function getCategories(): Promise<CategoryDTO[]> {
 
 export async function getAllActiveProducts(): Promise<ProductCardDTO[]> {
   try {
+    if (globalThis.__yssApi) {
+      const result = await globalThis.__yssApi.getProducts({ limit: 100 });
+      if (Array.isArray(result?.items) && result.items.length > 0) {
+        return result.items.map(mapBackendProduct);
+      }
+    }
     const res = await fetch(`${getInternalApiBase()}/products?limit=100`, {
       cache: "no-store",
       signal: AbortSignal.timeout(2500),
@@ -245,6 +279,12 @@ export async function getAllActiveProducts(): Promise<ProductCardDTO[]> {
 
 export async function getProductBySlug(slug: string): Promise<ProductCardDTO | null> {
   try {
+    if (globalThis.__yssApi) {
+      const prod = await globalThis.__yssApi.getProductBySlug(slug);
+      if (prod) {
+        return mapBackendProduct(prod);
+      }
+    }
     const res = await fetch(
       `${getInternalApiBase()}/products/${encodeURIComponent(slug)}`,
       {
