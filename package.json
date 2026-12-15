@@ -5,15 +5,15 @@
   "type": "module",
   "description": "Unified Single-Node Next.js + NestJS E-Commerce Application for Hostinger / Node.js Hosting",
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.0.0"
   },
   "scripts": {
     "build:all": "npm run build --prefix backend && npm run build --prefix frontend",
-    "install:all": "npm install --prefix backend && npm install --prefix frontend && npx --prefix backend prisma generate --schema=backend/prisma/schema.prisma && npx --prefix frontend prisma generate --schema=frontend/prisma/schema.prisma",
-    "postinstall": "npm run install:all && npm run build",
+    "install:all": "npm install --include=dev --prefix backend && npm install --include=dev --prefix frontend && npm --prefix backend run db:generate && npm --prefix frontend run db:generate",
+    "postinstall": "npm run install:all",
     "build": "npm run build --prefix backend && npm run build --prefix frontend",
     "start": "node server.mjs",
-    "db:migrate": "npx --prefix backend prisma db push --schema=backend/prisma/schema.prisma",
+    "db:migrate": "npm --prefix backend exec -- prisma db push --schema=prisma/schema.prisma",
     "db:seed": "npm run db:seed --prefix backend"
   }
 }
