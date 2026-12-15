@@ -35,7 +35,7 @@ loadEnvFile(path.join(__dirname, '.env'));
 loadEnvFile(path.join(__dirname, 'backend', '.env'));
 
 const port = Number(process.env.PORT) || 3000;
-const hostname = process.env.HOSTNAME || '0.0.0.0';
+const hostname = process.env.HOST || '0.0.0.0';
 const dev = process.argv.includes('--dev');
 
 async function startUnifiedServer() {
