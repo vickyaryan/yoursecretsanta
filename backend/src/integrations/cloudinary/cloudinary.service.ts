@@ -1,6 +1,10 @@
-import { BadRequestException, Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { v2 as cloudinary } from 'cloudinary';
+import crypto from 'node:crypto';
+import fs from 'node:fs/promises';
+import fsSync from 'node:fs';
+import path from 'node:path';
 
 const ALLOWED_MIME_TYPES = new Set([
   'image/jpeg',
@@ -45,15 +49,35 @@ export class CloudinaryService {
     }
   }
 
+  private getLocalUploadDir(): string {
+    const cwd = process.cwd();
+    const rootDir = fsSync.existsSync(path.join(cwd, 'frontend', 'public'))
+      ? cwd
+      : path.resolve(cwd, '..');
+    return path.join(rootDir, 'frontend', 'public', 'uploads', 'products');
+  }
+
+  private extFromMime(mimetype: string): string {
+    if (mimetype === 'image/png') return 'png';
+    if (mimetype === 'image/webp') return 'webp';
+    if (mimetype === 'image/avif') return 'avif';
+    return 'jpg';
+  }
+
   async uploadProductImage(
     file: UploadedImageFile,
     folder = 'yoursecretsanta/products',
   ): Promise<{ url: string; publicId: string }> {
     this.validateFile(file);
     if (!this.configured) {
-      throw new ServiceUnavailableException(
-        'Cloudinary credentials are not configured',
-      );
+      const uploadDir = this.getLocalUploadDir();
+      await fs.mkdir(uploadDir, { recursive: true });
+      const filename = `${crypto.randomUUID()}.${this.extFromMime(file.mimetype)}`;
+      await fs.writeFile(path.join(uploadDir, filename), file.buffer);
+      return {
+        url: `/uploads/products/${filename}`,
+        publicId: `local:${filename}`,
+      };
     }
 
     return new Promise((resolve, reject) => {
@@ -71,7 +95,14 @@ export class CloudinaryService {
   }
 
   async deleteImage(publicId: string): Promise<void> {
-    if (!this.configured || !publicId) return;
+    if (!publicId) return;
+    if (publicId.startsWith('local:')) {
+      const filename = path.basename(publicId.slice('local:'.length));
+      const target = path.join(this.getLocalUploadDir(), filename);
+      await fs.unlink(target).catch(() => {});
+      return;
+    }
+    if (!this.configured) return;
     await cloudinary.uploader.destroy(publicId);
   }
 }

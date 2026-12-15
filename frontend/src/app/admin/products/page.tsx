@@ -134,6 +134,25 @@ export default function AdminProductsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
+                {products.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="px-4 py-12 text-center">
+                      <p className="font-serif text-lg font-semibold text-foreground">
+                        No products uploaded yet
+                      </p>
+                      <p className="mt-1 text-xs text-taupe">
+                        Upload your first gift product with images to show it on the storefront.
+                      </p>
+                      <Link
+                        href="/admin/products/new"
+                        className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-burgundy px-5 py-2 text-xs font-semibold text-background"
+                      >
+                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                        Add First Product
+                      </Link>
+                    </td>
+                  </tr>
+                )}
                 {products.map((p) => (
                   <tr key={p.id} className="hover:bg-surface-muted/20">
                     <td className="px-4 py-3">
@@ -150,7 +169,16 @@ export default function AdminProductsPage() {
                         aria-label={`Select ${p.name}`}
                       />
                     </td>
-                    <td className="px-4 py-3 font-semibold text-foreground">{p.name}</td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-3">
+                        <img
+                          src={p.images?.[0]?.url || "/images/hero-gifting.svg"}
+                          alt={p.name}
+                          className="h-11 w-11 shrink-0 rounded-xl border border-border object-cover bg-surface-muted"
+                        />
+                        <span className="font-semibold text-foreground">{p.name}</span>
+                      </div>
+                    </td>
                     <td className="px-4 py-3 text-xs text-taupe">{p.sku}</td>
                     <td className="px-4 py-3 font-semibold">
                       {formatINR(Number(p.price))}

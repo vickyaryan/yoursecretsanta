@@ -53,10 +53,38 @@ async function startUnifiedServer() {
   await nextApp.prepare();
 
   const apiBasePath = `/${apiPrefix.replace(/^\/+|\/+$/g, '')}`;
+  const uploadsRoot = path.join(__dirname, 'frontend', 'public', 'uploads');
+
+  const mimeMap = {
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.png': 'image/png',
+    '.webp': 'image/webp',
+    '.avif': 'image/avif',
+  };
 
   // 3. Unified HTTP dispatcher on ONE port
   const server = http.createServer((req, res) => {
     const url = req.url || '/';
+    const cleanPath = url.split('?')[0];
+
+    if (cleanPath.startsWith('/uploads/')) {
+      const rel = cleanPath.slice('/uploads/'.length);
+      const resolved = path.resolve(uploadsRoot, rel);
+      if (resolved.startsWith(uploadsRoot) && fs.existsSync(resolved)) {
+        const ext = path.extname(resolved).toLowerCase();
+        res.writeHead(200, {
+          'Content-Type': mimeMap[ext] || 'application/octet-stream',
+          'Cache-Control': 'public, max-age=31536000, immutable',
+        });
+        fs.createReadStream(resolved).pipe(res);
+        return;
+      }
+      res.writeHead(404);
+      res.end('Not found');
+      return;
+    }
+
     if (
       url === apiBasePath ||
       url.startsWith(`${apiBasePath}/`) ||
