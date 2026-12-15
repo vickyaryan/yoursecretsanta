@@ -383,61 +383,108 @@ const FALLBACK_PRODUCTS: ProductCardDTO[] = [
   },
 ];
 
+const CACHE_TTL_MS = 60_000;
+const DB_TIMEOUT_MS = 1_500;
+
+let categoriesCache: { data: CategoryDTO[]; expiresAt: number } | null = null;
+let productsCache: { data: ProductCardDTO[]; expiresAt: number } | null = null;
+const settingsCache = new Map<string, { value: string; expiresAt: number }>();
+
+function withDbTimeout<T>(promise: Promise<T>, ms = DB_TIMEOUT_MS): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((_, reject) =>
+      setTimeout(() => reject(new Error("DB query timeout")), ms),
+    ),
+  ]);
+}
+
 export async function getCategories(): Promise<CategoryDTO[]> {
+  if (categoriesCache && Date.now() < categoriesCache.expiresAt) {
+    return categoriesCache.data;
+  }
   try {
-    const rows = await prisma.category.findMany({
-      orderBy: { sortOrder: "asc" },
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-        description: true,
-        imageUrl: true,
-        seoTitle: true,
-        seoDescription: true,
-        isFeatured: true,
-      },
-    });
-    return rows.length > 0 ? rows : FALLBACK_CATEGORIES;
+    const rows = await withDbTimeout(
+      prisma.category.findMany({
+        orderBy: { sortOrder: "asc" },
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          description: true,
+          imageUrl: true,
+          seoTitle: true,
+          seoDescription: true,
+          isFeatured: true,
+        },
+      }),
+    );
+    const data = rows.length > 0 ? rows : FALLBACK_CATEGORIES;
+    categoriesCache = { data, expiresAt: Date.now() + CACHE_TTL_MS };
+    return data;
   } catch {
+    categoriesCache = {
+      data: FALLBACK_CATEGORIES,
+      expiresAt: Date.now() + CACHE_TTL_MS,
+    };
     return FALLBACK_CATEGORIES;
   }
 }
 
 export async function getAllActiveProducts(): Promise<ProductCardDTO[]> {
+  if (productsCache && Date.now() < productsCache.expiresAt) {
+    return productsCache.data;
+  }
   try {
-    const rows = await prisma.product.findMany({
-      where: { isActive: true },
-      include: {
-        category: { select: { id: true, name: true, slug: true } },
-        images: { orderBy: { sortOrder: "asc" } },
-        variants: true,
-      },
-      orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
-    });
-    if (rows.length === 0) return FALLBACK_PRODUCTS;
-    return rows.map((p) => ({
-      ...p,
-      specifications:
-        p.specifications && typeof p.specifications === "object" && !Array.isArray(p.specifications)
-          ? (p.specifications as Record<string, string>)
-          : null,
-    }));
+    const rows = await withDbTimeout(
+      prisma.product.findMany({
+        where: { isActive: true },
+        include: {
+          category: { select: { id: true, name: true, slug: true } },
+          images: { orderBy: { sortOrder: "asc" } },
+          variants: true,
+        },
+        orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
+      }),
+    );
+    const data =
+      rows.length === 0
+        ? FALLBACK_PRODUCTS
+        : rows.map((p) => ({
+            ...p,
+            specifications:
+              p.specifications &&
+              typeof p.specifications === "object" &&
+              !Array.isArray(p.specifications)
+                ? (p.specifications as Record<string, string>)
+                : null,
+          }));
+    productsCache = { data, expiresAt: Date.now() + CACHE_TTL_MS };
+    return data;
   } catch {
+    productsCache = {
+      data: FALLBACK_PRODUCTS,
+      expiresAt: Date.now() + CACHE_TTL_MS,
+    };
     return FALLBACK_PRODUCTS;
   }
 }
 
 export async function getProductBySlug(slug: string): Promise<ProductCardDTO | null> {
+  const all = await getAllActiveProducts();
+  const cached = all.find((item) => item.slug === slug);
+  if (cached) return cached;
   try {
-    const p = await prisma.product.findUnique({
-      where: { slug },
-      include: {
-        category: { select: { id: true, name: true, slug: true } },
-        images: { orderBy: { sortOrder: "asc" } },
-        variants: true,
-      },
-    });
+    const p = await withDbTimeout(
+      prisma.product.findUnique({
+        where: { slug },
+        include: {
+          category: { select: { id: true, name: true, slug: true } },
+          images: { orderBy: { sortOrder: "asc" } },
+          variants: true,
+        },
+      }),
+    );
     if (!p || !p.isActive) {
       return FALLBACK_PRODUCTS.find((item) => item.slug === slug) ?? null;
     }
@@ -454,10 +501,17 @@ export async function getProductBySlug(slug: string): Promise<ProductCardDTO | n
 }
 
 export async function getSiteSetting(key: string, defaultValue: string): Promise<string> {
+  const hit = settingsCache.get(key);
+  if (hit && Date.now() < hit.expiresAt) return hit.value;
   try {
-    const row = await prisma.siteSetting.findUnique({ where: { key } });
-    return row?.value ?? defaultValue;
+    const row = await withDbTimeout(
+      prisma.siteSetting.findUnique({ where: { key } }),
+    );
+    const value = row?.value ?? defaultValue;
+    settingsCache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS });
+    return value;
   } catch {
+    settingsCache.set(key, { value: defaultValue, expiresAt: Date.now() + CACHE_TTL_MS });
     return defaultValue;
   }
 }

@@ -20,7 +20,12 @@ export class HealthController {
   @ApiOperation({ summary: 'Readiness probe (MongoDB connectivity)' })
   async readiness() {
     try {
-      await this.prisma.$runCommandRaw({ ping: 1 });
+      await Promise.race([
+        this.prisma.$runCommandRaw({ ping: 1 }),
+        new Promise((_, reject) =>
+          setTimeout(() => reject(new Error('DB ping timeout')), 3000),
+        ),
+      ]);
       return { status: 'ready', database: 'connected' };
     } catch {
       throw new ServiceUnavailableException('Database not ready');
