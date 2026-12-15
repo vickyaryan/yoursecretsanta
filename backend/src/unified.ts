@@ -23,7 +23,12 @@ export async function createUnifiedBackend() {
   const corsOrigins = config.get<string[]>('corsOrigins') || ['*'];
 
   app.setGlobalPrefix(apiPrefix);
-  app.use(helmet({ contentSecurityPolicy: false }));
+  app.use(
+    helmet({
+      contentSecurityPolicy: false,
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+    }),
+  );
   app.enableCors({
     origin: corsOrigins.includes('*') ? true : corsOrigins,
     credentials: true,

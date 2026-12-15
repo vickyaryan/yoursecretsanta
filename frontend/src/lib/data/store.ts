@@ -143,6 +143,22 @@ function getInternalApiBase(): string {
   return `http://127.0.0.1:${port}/api/v1`;
 }
 
+function getPublicApiOrigin(): string {
+  const configured = process.env.NEXT_PUBLIC_API_BASE_URL;
+  if (configured && /^https?:\/\//i.test(configured)) {
+    return configured.replace(/\/api\/v1\/?$/i, "").replace(/\/+$/, "");
+  }
+  return "";
+}
+
+function resolveProductImageUrl(url: string): string {
+  if (url.startsWith("/api/")) {
+    const origin = getPublicApiOrigin();
+    return origin ? `${origin}${url}` : url;
+  }
+  return url;
+}
+
 function mapBackendProduct(p: BackendProduct): ProductCardDTO {
   const title = p.name || p.title || "Curated Gift";
   const fallbackMatch = FALLBACK_PRODUCTS.find((f) => f.slug === p.slug);
@@ -150,7 +166,7 @@ function mapBackendProduct(p: BackendProduct): ProductCardDTO {
     p.images && p.images.length > 0
       ? p.images.map((img, idx) => ({
           id: img.id,
-          url: img.url,
+          url: resolveProductImageUrl(img.url),
           alt: img.altText || img.alt || `${title} – YourSecretSanta`,
           sortOrder: img.sortOrder ?? idx,
         }))
