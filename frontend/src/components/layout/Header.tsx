@@ -19,8 +19,6 @@ const NAV_LINKS = [
   { label: "All Gifts", href: "/collections" },
   { label: "Romantic", href: "/collections/romantic-gifts" },
   { label: "Birthday", href: "/collections/birthday-gifts" },
-  { label: "Under ₹499", href: "/collections?maxPrice=499" },
-  { label: "Under ₹999", href: "/collections?maxPrice=999" },
   { label: "For Him", href: "/collections?tag=for-him" },
   { label: "For Her", href: "/collections?tag=for-her" },
   { label: "About", href: "/about" },

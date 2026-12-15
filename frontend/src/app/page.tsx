@@ -90,8 +90,6 @@ async function HomepageCatalogueSections() {
 
   const bestsellers = products.filter((p) => p.isBestseller);
   const trending = products.filter((p) => p.isTrending);
-  const under499 = products.filter((p) => p.price <= 499);
-  const under999 = products.filter((p) => p.price <= 999);
   const forHim = products.filter((p) => p.tags.includes("for-him"));
   const forHer = products.filter((p) => p.tags.includes("for-her"));
   const romantic = products.filter(
@@ -180,25 +178,6 @@ async function HomepageCatalogueSections() {
         subtitle="Thoughtful surprises making every celebration special right now."
         href="/collections?sort=newest"
         products={trending}
-      />
-
-      {/* 9. Gifts Under ₹499 */}
-      <ProductShelf
-        eyebrow="Affordable Gift Ideas"
-        title="Gifts Under ₹499"
-        subtitle="Meaningful tokens and Secret Santa favorites that delight without stretching your budget."
-        href="/collections?maxPrice=499"
-        products={under499}
-        muted
-      />
-
-      {/* 10. Gifts Under ₹999 */}
-      <ProductShelf
-        eyebrow="Value Luxury"
-        title="Gifts Under ₹999"
-        subtitle="Elevated keepsakes, ambient lamps, and couple gifts under ₹999."
-        href="/collections?maxPrice=999"
-        products={under999}
       />
 
       {/* 11. Gifts for Him */}
