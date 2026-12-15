@@ -1,3 +1,4 @@
+import { NOT_DELETED } from '../../common/utils/prisma-filters.js';
 import {
   BadRequestException,
   Injectable,
@@ -78,7 +79,7 @@ export class CartService {
       throw new BadRequestException('Quantity must be between 1 and 20');
     }
     const product = await this.prisma.product.findFirst({
-      where: { id: productId, deletedAt: null, status: 'ACTIVE' },
+      where: { id: productId, AND: [NOT_DELETED], status: 'ACTIVE' },
       include: { inventory: true },
     });
     if (!product) throw new NotFoundException('Product not available');

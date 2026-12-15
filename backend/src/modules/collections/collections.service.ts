@@ -1,3 +1,4 @@
+import { NOT_DELETED } from '../../common/utils/prisma-filters.js';
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsBoolean, IsInt, IsNumber, IsOptional, IsString, Matches, MinLength } from 'class-validator';
@@ -80,7 +81,7 @@ export class CollectionsService {
       col.ruleMaxPrice || col.ruleTag
         ? await this.prisma.product.findMany({
             where: {
-              deletedAt: null,
+              AND: [NOT_DELETED],
               status: 'ACTIVE',
               ...(col.ruleMaxPrice ? { price: { lte: col.ruleMaxPrice } } : {}),
               ...(col.ruleTag ? { tags: { has: col.ruleTag } } : {}),

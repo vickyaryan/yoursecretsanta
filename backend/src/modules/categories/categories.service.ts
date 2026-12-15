@@ -2,6 +2,7 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsBoolean, IsInt, IsOptional, IsString, IsUUID, Matches, MinLength } from 'class-validator';
 import { PrismaService } from '../../database/prisma.service.js';
+import { NOT_DELETED } from '../../common/utils/prisma-filters.js';
 
 export class CreateCategoryDto {
   @ApiProperty()
@@ -56,7 +57,7 @@ export class CategoriesService {
   findAll(includeInactive = false) {
     return this.prisma.category.findMany({
       where: {
-        deletedAt: null,
+        AND: [NOT_DELETED],
         ...(includeInactive ? {} : { isActive: true }),
       },
       include: { children: true },
@@ -66,7 +67,7 @@ export class CategoriesService {
 
   async findBySlug(slug: string) {
     const cat = await this.prisma.category.findFirst({
-      where: { slug, deletedAt: null },
+      where: { slug, AND: [NOT_DELETED] },
       include: { children: true },
     });
     if (!cat) throw new NotFoundException('Category not found');

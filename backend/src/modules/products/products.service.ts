@@ -1,6 +1,7 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service.js';
+import { NOT_DELETED } from '../../common/utils/prisma-filters.js';
 import {
   CloudinaryService,
   type UploadedImageFile,
@@ -57,7 +58,7 @@ export class ProductsService {
     const skip = (page - 1) * limit;
 
     const where: Prisma.ProductWhereInput = {
-      deletedAt: null,
+      AND: [NOT_DELETED],
       status: 'ACTIVE',
       ...(query.search
         ? {
@@ -119,7 +120,7 @@ export class ProductsService {
 
   async findBySlug(slug: string) {
     const product = await this.prisma.product.findFirst({
-      where: { slug, deletedAt: null, status: 'ACTIVE' },
+      where: { slug, AND: [NOT_DELETED], status: 'ACTIVE' },
       select: this.publicSelect(),
     });
     if (!product) throw new NotFoundException('Product not found');
@@ -128,7 +129,7 @@ export class ProductsService {
     const related = await this.prisma.product.findMany({
       where: {
         id: { not: product.id },
-        deletedAt: null,
+        AND: [NOT_DELETED],
         status: 'ACTIVE',
         ...(categoryIds.length > 0
           ? { categories: { some: { categoryId: { in: categoryIds } } } }

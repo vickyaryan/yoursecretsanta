@@ -1,3 +1,4 @@
+import { NOT_DELETED } from '../../common/utils/prisma-filters.js';
 import {
   Body,
   ConflictException,
@@ -183,8 +184,8 @@ export class AdminController {
         _sum: { totalAmount: true, discountAmount: true },
         _avg: { totalAmount: true },
       }),
-      this.prisma.user.count({ where: { deletedAt: null } }),
-      this.prisma.product.count({ where: { deletedAt: null } }),
+      this.prisma.user.count({ where: { AND: [NOT_DELETED] } }),
+      this.prisma.product.count({ where: { AND: [NOT_DELETED] } }),
       this.prisma.review.count({ where: { isApproved: false } }),
       this.prisma.order.findMany({
         take: 10,
@@ -253,7 +254,7 @@ export class AdminController {
   @ApiOperation({ summary: 'Top selling products' })
   topProducts() {
     return this.prisma.product.findMany({
-      where: { deletedAt: null },
+      where: { AND: [NOT_DELETED] },
       orderBy: { salesCount: 'desc' },
       take: 10,
       select: { id: true, name: true, slug: true, price: true, salesCount: true },
@@ -351,7 +352,7 @@ export class AdminController {
   @ApiOperation({ summary: 'List customers' })
   customers() {
     return this.prisma.user.findMany({
-      where: { deletedAt: null, role: { name: 'CUSTOMER' } },
+      where: { AND: [NOT_DELETED], role: { name: 'CUSTOMER' } },
       select: {
         id: true,
         name: true,
@@ -502,7 +503,7 @@ export class AdminController {
   staffList() {
     return this.prisma.user.findMany({
       where: {
-        deletedAt: null,
+        AND: [NOT_DELETED],
         role: { name: { in: ['SUPER_ADMIN', 'ADMIN', 'PRODUCT_MANAGER', 'ORDER_MANAGER'] } },
       },
       select: {

@@ -1,3 +1,4 @@
+import { NOT_DELETED } from '../../common/utils/prisma-filters.js';
 import { Body, Controller, Get, NotFoundException, Param, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import { IsBoolean, IsOptional, IsString } from 'class-validator';
@@ -29,7 +30,7 @@ export class SeoController {
   @ApiOperation({ summary: 'Get SEO metadata and structured data fields for a product' })
   async productSeo(@Param('slug') slug: string) {
     const p = await this.prisma.product.findFirst({
-      where: { slug, deletedAt: null, status: 'ACTIVE' },
+      where: { slug, AND: [NOT_DELETED], status: 'ACTIVE' },
       include: {
         images: { orderBy: { sortOrder: 'asc' }, take: 1 },
         inventory: { select: { quantityAvailable: true } },
@@ -63,7 +64,7 @@ export class SeoController {
   @ApiOperation({ summary: 'Get SEO metadata for a category' })
   async categorySeo(@Param('slug') slug: string) {
     const c = await this.prisma.category.findFirst({
-      where: { slug, deletedAt: null, isActive: true },
+      where: { slug, AND: [NOT_DELETED], isActive: true },
     });
     if (!c) throw new NotFoundException('Category not found');
 
@@ -99,11 +100,11 @@ export class SeoController {
   async sitemapData() {
     const [products, categories, collections] = await Promise.all([
       this.prisma.product.findMany({
-        where: { deletedAt: null, status: 'ACTIVE' },
+        where: { AND: [NOT_DELETED], status: 'ACTIVE' },
         select: { slug: true, updatedAt: true },
       }),
       this.prisma.category.findMany({
-        where: { deletedAt: null, isActive: true },
+        where: { AND: [NOT_DELETED], isActive: true },
         select: { slug: true, updatedAt: true },
       }),
       this.prisma.collection.findMany({

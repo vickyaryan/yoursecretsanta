@@ -383,107 +383,164 @@ const FALLBACK_PRODUCTS: ProductCardDTO[] = [
   },
 ];
 
-const DB_TIMEOUT_MS = 1_500;
+interface BackendProduct {
+  id: string;
+  name?: string;
+  title?: string;
+  slug: string;
+  shortDescription?: string | null;
+  description?: string | null;
+  price: number | string;
+  compareAtPrice?: number | string | null;
+  tags?: string[];
+  isFeatured?: boolean;
+  isBestseller?: boolean;
+  isTrending?: boolean;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  inventory?: { quantityAvailable?: number } | null;
+  categories?: { category: { id: string; name: string; slug: string } }[];
+  category?: { id: string; name: string; slug: string };
+  images?: { id: string; url: string; altText?: string | null; alt?: string | null; sortOrder?: number }[];
+  variants?: { id: string; name: string; value: string; priceDelta?: number; stock?: number }[];
+}
 
-function withDbTimeout<T>(promise: Promise<T>, ms = DB_TIMEOUT_MS): Promise<T> {
-  return Promise.race([
-    promise,
-    new Promise<T>((_, reject) =>
-      setTimeout(() => reject(new Error("DB query timeout")), ms),
-    ),
-  ]);
+function getInternalApiBase(): string {
+  const configured = process.env.NEXT_PUBLIC_API_BASE_URL;
+  if (configured && /^https?:\/\//i.test(configured)) {
+    return configured.replace(/\/+$/, "");
+  }
+  const port = process.env.PORT || "3000";
+  return `http://127.0.0.1:${port}/api/v1`;
+}
+
+function mapBackendProduct(p: BackendProduct): ProductCardDTO {
+  const title = p.name || p.title || "Curated Gift";
+  const fallbackMatch = FALLBACK_PRODUCTS.find((f) => f.slug === p.slug);
+  const mappedImages =
+    p.images && p.images.length > 0
+      ? p.images.map((img, idx) => ({
+          id: img.id,
+          url: img.url,
+          alt: img.altText || img.alt || `${title} – YourSecretSanta`,
+          sortOrder: img.sortOrder ?? idx,
+        }))
+      : fallbackMatch?.images || [
+          { id: `img-${p.id}`, url: "/images/hero-gifting.svg", alt: title, sortOrder: 0 },
+        ];
+
+  const category =
+    p.categories?.[0]?.category ||
+    p.category ||
+    fallbackMatch?.category || {
+      id: "cat-gifts",
+      name: "Curated Gifts",
+      slug: "curated-gifts",
+    };
+
+  return {
+    id: p.id,
+    title,
+    slug: p.slug,
+    shortDescription: p.shortDescription ?? fallbackMatch?.shortDescription ?? null,
+    description: p.description || fallbackMatch?.description || title,
+    price: Number(p.price),
+    compareAtPrice: p.compareAtPrice != null ? Number(p.compareAtPrice) : null,
+    stock: p.inventory?.quantityAvailable ?? fallbackMatch?.stock ?? 20,
+    isFeatured: Boolean(p.isFeatured),
+    isBestseller: Boolean(p.isBestseller),
+    isTrending: p.isTrending ?? Boolean(p.isFeatured),
+    tags: Array.isArray(p.tags) ? p.tags : [],
+    category,
+    images: mappedImages,
+    variants: (p.variants || []).map((v) => ({
+      id: v.id,
+      name: v.name,
+      value: v.value,
+      priceDelta: Number(v.priceDelta ?? 0),
+      stock: Number(v.stock ?? 10),
+    })),
+    specifications: fallbackMatch?.specifications ?? null,
+    seoTitle: p.seoTitle ?? null,
+    seoDescription: p.seoDescription ?? null,
+  };
 }
 
 export async function getCategories(): Promise<CategoryDTO[]> {
-  "use cache";
   try {
-    const rows = await withDbTimeout(
-      prisma.category.findMany({
-        orderBy: { sortOrder: "asc" },
-        select: {
-          id: true,
-          name: true,
-          slug: true,
-          description: true,
-          imageUrl: true,
-          seoTitle: true,
-          seoDescription: true,
-          isFeatured: true,
-        },
-      }),
-    );
-    return rows.length > 0 ? rows : FALLBACK_CATEGORIES;
+    const res = await fetch(`${getInternalApiBase()}/categories`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(2500),
+    });
+    if (res.ok) {
+      const json = (await res.json()) as { data?: CategoryDTO[] };
+      if (Array.isArray(json.data) && json.data.length > 0) {
+        return json.data.map((c) => {
+          const fb = FALLBACK_CATEGORIES.find((f) => f.slug === c.slug);
+          return {
+            id: c.id,
+            name: c.name,
+            slug: c.slug,
+            description: c.description ?? fb?.description ?? null,
+            imageUrl: c.imageUrl ?? fb?.imageUrl ?? null,
+            seoTitle: c.seoTitle ?? fb?.seoTitle ?? null,
+            seoDescription: c.seoDescription ?? fb?.seoDescription ?? null,
+            isFeatured: c.isFeatured ?? fb?.isFeatured ?? true,
+          };
+        });
+      }
+    }
   } catch {
-    return FALLBACK_CATEGORIES;
+    // Fallback during static build or transient API unavailability
   }
+  return FALLBACK_CATEGORIES;
 }
 
 export async function getAllActiveProducts(): Promise<ProductCardDTO[]> {
-  "use cache";
   try {
-    const rows = await withDbTimeout(
-      prisma.product.findMany({
-        where: { isActive: true },
-        include: {
-          category: { select: { id: true, name: true, slug: true } },
-          images: { orderBy: { sortOrder: "asc" } },
-          variants: true,
-        },
-        orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
-      }),
-    );
-    if (rows.length === 0) return FALLBACK_PRODUCTS;
-    return rows.map((p) => ({
-      ...p,
-      specifications:
-        p.specifications &&
-        typeof p.specifications === "object" &&
-        !Array.isArray(p.specifications)
-          ? (p.specifications as Record<string, string>)
-          : null,
-    }));
+    const res = await fetch(`${getInternalApiBase()}/products?limit=100`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(2500),
+    });
+    if (res.ok) {
+      const json = (await res.json()) as { data?: BackendProduct[] };
+      if (Array.isArray(json.data) && json.data.length > 0) {
+        return json.data.map(mapBackendProduct);
+      }
+    }
   } catch {
-    return FALLBACK_PRODUCTS;
+    // Fallback during static build or transient API unavailability
   }
+  return FALLBACK_PRODUCTS;
 }
 
 export async function getProductBySlug(slug: string): Promise<ProductCardDTO | null> {
-  "use cache";
-  const all = await getAllActiveProducts();
-  const cached = all.find((item) => item.slug === slug);
-  if (cached) return cached;
   try {
-    const p = await withDbTimeout(
-      prisma.product.findUnique({
-        where: { slug },
-        include: {
-          category: { select: { id: true, name: true, slug: true } },
-          images: { orderBy: { sortOrder: "asc" } },
-          variants: true,
-        },
-      }),
+    const res = await fetch(
+      `${getInternalApiBase()}/products/${encodeURIComponent(slug)}`,
+      {
+        cache: "no-store",
+        signal: AbortSignal.timeout(2500),
+      },
     );
-    if (!p || !p.isActive) {
-      return FALLBACK_PRODUCTS.find((item) => item.slug === slug) ?? null;
+    if (res.ok) {
+      const json = (await res.json()) as { data?: BackendProduct };
+      if (json.data) {
+        return mapBackendProduct(json.data);
+      }
     }
-    return {
-      ...p,
-      specifications:
-        p.specifications && typeof p.specifications === "object" && !Array.isArray(p.specifications)
-          ? (p.specifications as Record<string, string>)
-          : null,
-    };
   } catch {
-    return FALLBACK_PRODUCTS.find((item) => item.slug === slug) ?? null;
+    // Fallback below
   }
+  return FALLBACK_PRODUCTS.find((item) => item.slug === slug) ?? null;
 }
 
 export async function getSiteSetting(key: string, defaultValue: string): Promise<string> {
-  "use cache";
   try {
-    const row = await withDbTimeout(
+    const row = await Promise.race([
       prisma.siteSetting.findUnique({ where: { key } }),
-    );
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 1200)),
+    ]);
     return row?.value ?? defaultValue;
   } catch {
     return defaultValue;

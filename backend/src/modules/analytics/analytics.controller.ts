@@ -1,3 +1,4 @@
+import { NOT_DELETED } from '../../common/utils/prisma-filters.js';
 import { Controller, Get } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Roles } from '../../common/decorators/auth.decorators.js';
@@ -37,7 +38,7 @@ export class AnalyticsController {
   @ApiOperation({ summary: 'Top selling products' })
   topProducts() {
     return this.prisma.product.findMany({
-      where: { deletedAt: null },
+      where: { AND: [NOT_DELETED] },
       orderBy: { salesCount: 'desc' },
       take: 10,
       select: {

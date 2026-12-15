@@ -1,3 +1,4 @@
+import { NOT_DELETED } from '../../common/utils/prisma-filters.js';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service.js';
 import { CouponsService } from '../coupons/coupons.service.js';
@@ -28,7 +29,7 @@ export class CheckoutService {
     }
     const productIds = [...new Set(dto.items.map((i) => i.productId))];
     const products = await this.prisma.product.findMany({
-      where: { id: { in: productIds }, deletedAt: null, status: 'ACTIVE' },
+      where: { id: { in: productIds }, AND: [NOT_DELETED], status: 'ACTIVE' },
       include: { inventory: true, categories: true },
     });
     const productMap = new Map(products.map((p) => [p.id, p]));
@@ -92,7 +93,7 @@ export class CheckoutService {
 
     const productIds = [...new Set(dto.items.map((i) => i.productId))];
     const products = await this.prisma.product.findMany({
-      where: { id: { in: productIds }, deletedAt: null, status: 'ACTIVE' },
+      where: { id: { in: productIds }, AND: [NOT_DELETED], status: 'ACTIVE' },
       include: { variants: true, categories: true },
     });
 
