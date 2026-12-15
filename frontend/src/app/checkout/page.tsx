@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { ShieldCheck, Lock, CheckCircle2, ArrowRight, Tag } from "lucide-react";
 import { useStore } from "@/components/providers/StoreProvider";
 import { formatINR, calculateShipping } from "@/lib/format";
+import { apiClient, ApiError } from "@/lib/api-client";
 
 declare global {
   interface Window {
@@ -57,21 +58,33 @@ function CheckoutFormContent() {
     if (!couponCode.trim()) return;
     setCouponFeedback(null);
     try {
-      const res = await fetch("/api/coupons/validate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: couponCode.trim(), subtotal: cartSubtotal }),
+      const res = await apiClient.post<{
+        valid: boolean;
+        discountAmount: number;
+      }>("/checkout/validate", {
+        customerName: customerName || "Guest Customer",
+        customerEmail: customerEmail || "guest@yoursecretsanta.in",
+        customerPhone: /^[6-9]\d{9}$/.test(customerPhone) ? customerPhone : "9876543210",
+        shippingAddress: {
+          line1: shippingAddress || "Pending Street Address",
+          city: city || "Mumbai",
+          state: stateName || "Maharashtra",
+          pincode: /^\d{6}$/.test(pincode) ? pincode : "400001",
+        },
+        paymentMethod,
+        couponCode: couponCode.trim(),
+        items: cart.map((i) => ({
+          productId: i.productId,
+          variantId: i.variantId || undefined,
+          quantity: i.quantity,
+        })),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setDiscountAmount(0);
-        setCouponFeedback(data.error || "Invalid coupon.");
-      } else {
-        setDiscountAmount(data.discount);
-        setCouponFeedback(`Applied ${data.code} (−${formatINR(data.discount)})`);
-      }
-    } catch {
-      setCouponFeedback("Could not validate coupon.");
+      const disc = Number(res.data?.discountAmount || 0);
+      setDiscountAmount(disc);
+      setCouponFeedback(`Applied ${couponCode.trim().toUpperCase()} (−${formatINR(disc)})`);
+    } catch (err) {
+      setDiscountAmount(0);
+      setCouponFeedback(err instanceof ApiError ? err.message : "Invalid coupon.");
     }
   };
 
@@ -85,40 +98,39 @@ function CheckoutFormContent() {
     setSubmitting(true);
 
     try {
-      const res = await fetch("/api/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          customerName,
-          customerPhone,
-          customerEmail,
-          shippingAddress,
+      const orderRes = await apiClient.post<{
+        id: string;
+        orderNumber: string;
+        totalAmount: number;
+        paymentMethod: string;
+      }>("/checkout/create-order", {
+        customerName,
+        customerPhone,
+        customerEmail,
+        shippingAddress: {
+          line1: shippingAddress,
           city,
           state: stateName,
           pincode,
-          paymentMethod,
-          couponCode: couponCode.trim() || undefined,
-          notes: notes.trim() || undefined,
-          items: cart.map((i) => ({
-            productId: i.productId,
-            variantId: i.variantId,
-            quantity: i.quantity,
-          })),
-        }),
+        },
+        paymentMethod,
+        couponCode: couponCode.trim() || undefined,
+        notes: notes.trim() || undefined,
+        idempotencyKey: crypto.randomUUID(),
+        items: cart.map((i) => ({
+          productId: i.productId,
+          variantId: i.variantId || undefined,
+          quantity: i.quantity,
+        })),
       });
 
-      const data = await res.json();
-      if (!res.ok) {
-        setErrorMsg(data.error || "Checkout failed. Please check your details.");
-        setSubmitting(false);
-        return;
-      }
+      const order = orderRes.data;
 
-      if (data.paymentMethod === "COD") {
+      if (order.paymentMethod === "COD") {
         clearCart();
         setConfirmedOrder({
-          orderNumber: data.orderNumber,
-          totalAmount: data.totalAmount,
+          orderNumber: order.orderNumber,
+          totalAmount: Number(order.totalAmount),
           paymentMethod: "Cash on Delivery",
         });
         setSubmitting(false);
@@ -132,13 +144,23 @@ function CheckoutFormContent() {
         return;
       }
 
+      const rpRes = await apiClient.post<{
+        orderId: string;
+        orderNumber: string;
+        razorpayOrderId: string;
+        amount: number;
+        currency: string;
+        keyId: string;
+      }>("/payments/create-order", { orderId: order.id });
+      const rp = rpRes.data;
+
       const rzp = new window.Razorpay({
-        key: data.keyId,
-        amount: data.amount,
-        currency: data.currency,
+        key: rp.keyId,
+        amount: rp.amount,
+        currency: rp.currency,
         name: "YourSecretSanta",
-        description: `Order ${data.orderNumber}`,
-        order_id: data.razorpayOrderId,
+        description: `Order ${rp.orderNumber}`,
+        order_id: rp.razorpayOrderId,
         prefill: {
           name: customerName,
           email: customerEmail,
@@ -152,28 +174,29 @@ function CheckoutFormContent() {
           razorpay_payment_id: string;
           razorpay_signature: string;
         }) => {
-          const verifyRes = await fetch("/api/checkout/verify", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              orderId: data.orderId,
+          try {
+            const verifyRes = await apiClient.post<{
+              verified: boolean;
+              orderNumber: string;
+            }>("/payments/verify", {
+              orderId: rp.orderId,
               razorpay_order_id: response.razorpay_order_id,
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_signature: response.razorpay_signature,
-            }),
-          });
-          const verifyData = await verifyRes.json();
-          if (verifyRes.ok && verifyData.verified) {
+            });
             clearCart();
             setConfirmedOrder({
-              orderNumber: verifyData.orderNumber,
-              totalAmount: verifyData.totalAmount,
-              paymentMethod: "Razorpay (Paid)",
+              orderNumber: verifyRes.data?.orderNumber || rp.orderNumber,
+              totalAmount: Number(order.totalAmount),
+              paymentMethod: "Razorpay Online",
             });
-          } else {
-            setErrorMsg(verifyData.error || "Payment verification failed.");
+          } catch (err) {
+            setErrorMsg(
+              err instanceof ApiError ? err.message : "Payment verification failed.",
+            );
+          } finally {
+            setSubmitting(false);
           }
-          setSubmitting(false);
         },
         modal: {
           ondismiss: () => {
@@ -188,8 +211,12 @@ function CheckoutFormContent() {
       });
 
       rzp.open();
-    } catch {
-      setErrorMsg("Network error during checkout. Please try again.");
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ApiError
+          ? err.message
+          : "Network error during checkout. Please try again.",
+      );
       setSubmitting(false);
     }
   };
