@@ -75,8 +75,10 @@ export class AuthController {
   @Public()
   @Post('forgot-password')
   @ApiOperation({ summary: 'Request password reset' })
-  forgotPassword(@Body() dto: ForgotPasswordDto) {
-    return this.authService.forgotPassword(dto);
+  forgotPassword(@Body() dto: ForgotPasswordDto, @Req() req: Request) {
+    const origin =
+      typeof req.headers.origin === 'string' ? req.headers.origin : undefined;
+    return this.authService.forgotPassword(dto, origin);
   }
 
   @Public()

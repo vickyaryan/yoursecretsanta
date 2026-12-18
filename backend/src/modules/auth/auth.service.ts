@@ -305,7 +305,7 @@ export class AuthService {
     return { verified: true };
   }
 
-  async forgotPassword(dto: ForgotPasswordDto) {
+  async forgotPassword(dto: ForgotPasswordDto, requestOrigin?: string) {
     const email = dto.email.toLowerCase().trim();
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user) {
@@ -323,8 +323,14 @@ export class AuthService {
       },
     });
 
+    const validOrigin =
+      requestOrigin && /^https?:\/\/[^/]+$/i.test(requestOrigin)
+        ? requestOrigin
+        : null;
     const siteUrl = (
-      process.env.NEXT_PUBLIC_SITE_URL || 'https://paidaqhua.com'
+      validOrigin ||
+      process.env.NEXT_PUBLIC_SITE_URL ||
+      'https://paidaqhua.com'
     ).replace(/\/+$/, '');
     const resetLink = `${siteUrl}/reset-password?token=${rawToken}&email=${encodeURIComponent(email)}`;
 
