@@ -347,7 +347,7 @@ export class AuthService {
       emailDelivered: mailRes.delivered,
       message: mailRes.delivered
         ? 'Password reset link has been sent to your email.'
-        : 'Password reset link generated. (SMTP email server is not configured yet in environment variables.)',
+        : `Password reset link generated, but email failed: ${mailRes.reason || 'Unknown SMTP error'}`,
     };
   }
 

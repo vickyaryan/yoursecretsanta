@@ -74,27 +74,34 @@ export class NotificationsService {
     let reason: string | undefined;
 
     if (host && user && pass) {
-      try {
-        const transporter = nodemailer.createTransport({
-          host,
-          port,
-          secure: port === 465,
-          auth: { user, pass },
-        });
-        await transporter.sendMail({
-          from,
-          to: params.to,
-          subject: params.subject,
-          text: params.text,
-          html: params.html || params.text,
-        });
-        delivered = true;
-      } catch (err) {
-        reason = (err as Error).message;
-        this.logger.warn(`SMTP email send failed: ${reason}`);
+      const tryPorts = port === 465 ? [465, 587] : [port, 465];
+      for (const tryPort of tryPorts) {
+        try {
+          const transporter = nodemailer.createTransport({
+            host,
+            port: tryPort,
+            secure: tryPort === 465,
+            auth: { user, pass },
+            tls: { rejectUnauthorized: false },
+            connectionTimeout: 8000,
+          });
+          await transporter.sendMail({
+            from,
+            to: params.to,
+            subject: params.subject,
+            text: params.text,
+            html: params.html || params.text,
+          });
+          delivered = true;
+          reason = undefined;
+          break;
+        } catch (err) {
+          reason = (err as Error).message;
+          this.logger.warn(`SMTP (${tryPort}) failed: ${reason}`);
+        }
       }
     } else {
-      reason = 'SMTP not configured';
+      reason = 'SMTP environment variables missing';
       this.logger.log(
         `[SMTP not configured] Would send email to ${params.to} | Subject: ${params.subject}`,
       );
