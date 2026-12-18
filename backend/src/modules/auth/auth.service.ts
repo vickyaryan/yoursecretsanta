@@ -337,9 +337,9 @@ export class AuthService {
     const mailRes = await this.notifications.sendEmailNow({
       userId: user.id,
       to: email,
-      subject: 'Reset Your Password — YourSecretSanta',
-      text: `Hi ${user.name},\n\nClick the link below to reset your password (valid for 30 minutes):\n${resetLink}\n\nIf you did not request this, please ignore this email.`,
-      html: `<p>Hi ${user.name},</p><p>Click the button below to reset your password (valid for 30 minutes):</p><p><a href="${resetLink}" style="display:inline-block;padding:12px 24px;background:#6B1D2F;color:#fff;border-radius:24px;text-decoration:none;font-weight:bold;">Reset Password</a></p><p>Or copy this link: ${resetLink}</p>`,
+      subject: 'YourSecretSanta Password Reset Request',
+      text: `Hello ${user.name},\n\nWe received a request to reset the password for your account (${email}).\n\nOpen this link within 30 minutes to choose a new password:\n${resetLink}\n\nIf you did not make this request, you can safely ignore this message.\n\nWarm regards,\nYourSecretSanta Support`,
+      html: `<!DOCTYPE html><html><body style="font-family:Arial,sans-serif;color:#2c2220;line-height:1.6;max-width:560px;margin:0 auto;padding:24px;"><h2 style="color:#6B1D2F;margin-bottom:12px;">Password Reset Request</h2><p>Hello ${user.name},</p><p>We received a request to reset the password for your account (${email}). This link is valid for 30 minutes.</p><p style="margin:24px 0;"><a href="${resetLink}" style="display:inline-block;padding:12px 24px;background:#6B1D2F;color:#ffffff;border-radius:24px;text-decoration:none;font-weight:bold;">Set New Password</a></p><p style="font-size:13px;color:#666;">If you did not request a password change, you can safely ignore this email.</p><hr style="border:none;border-top:1px solid #e6dfd5;margin:24px 0;"/><p style="font-size:12px;color:#888;">YourSecretSanta &bull; support@yoursecretsanta.in</p></body></html>`,
     });
 
     return {

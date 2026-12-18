@@ -85,8 +85,12 @@ export class NotificationsService {
             tls: { rejectUnauthorized: false },
             connectionTimeout: 8000,
           });
+          const formattedFrom = from.includes('<')
+            ? from
+            : `YourSecretSanta <${from}>`;
           await transporter.sendMail({
-            from,
+            from: formattedFrom,
+            replyTo: from,
             to: params.to,
             subject: params.subject,
             text: params.text,
