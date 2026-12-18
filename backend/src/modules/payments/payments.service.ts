@@ -181,7 +181,7 @@ export class PaymentsService {
     const rpPaymentId = payload.payload?.payment?.entity?.id;
     if (!rpOrderId) return { received: true };
 
-    const payment = await this.prisma.payment.findUnique({
+    const payment = await this.prisma.payment.findFirst({
       where: { razorpayOrderId: rpOrderId },
       include: { order: { include: { items: true } } },
     });

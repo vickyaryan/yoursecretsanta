@@ -75,7 +75,7 @@ export class CheckoutService {
     }
 
     if (dto.idempotencyKey) {
-      const existing = await this.prisma.order.findUnique({
+      const existing = await this.prisma.order.findFirst({
         where: { idempotencyKey: dto.idempotencyKey },
         include: { items: true, payments: true },
       });
