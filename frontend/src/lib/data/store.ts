@@ -221,12 +221,34 @@ declare global {
     | undefined;
 }
 
+let lastGoodCategories: CategoryDTO[] | null = null;
+let lastGoodProducts: ProductCardDTO[] | null = null;
+
+async function fetchJsonWithRetry<T>(url: string, timeoutMs = 8000): Promise<T | null> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(url, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      if (res.ok) {
+        return (await res.json()) as T;
+      }
+    } catch {
+      if (attempt === 0) {
+        await new Promise((r) => setTimeout(r, 300));
+      }
+    }
+  }
+  return null;
+}
+
 export async function getCategories(): Promise<CategoryDTO[]> {
   try {
     if (globalThis.__yssApi) {
       const rows = await globalThis.__yssApi.getCategories();
       if (Array.isArray(rows) && rows.length > 0) {
-        return rows.map((c) => {
+        const mapped = rows.map((c) => {
           const fb = FALLBACK_CATEGORIES.find((f) => f.slug === c.slug);
           return {
             id: c.id,
@@ -239,34 +261,34 @@ export async function getCategories(): Promise<CategoryDTO[]> {
             isFeatured: c.isFeatured ?? fb?.isFeatured ?? true,
           };
         });
+        lastGoodCategories = mapped;
+        return mapped;
       }
     }
-    const res = await fetch(`${getInternalApiBase()}/categories`, {
-      cache: "no-store",
-      signal: AbortSignal.timeout(2500),
-    });
-    if (res.ok) {
-      const json = (await res.json()) as { data?: CategoryDTO[] };
-      if (Array.isArray(json.data) && json.data.length > 0) {
-        return json.data.map((c) => {
-          const fb = FALLBACK_CATEGORIES.find((f) => f.slug === c.slug);
-          return {
-            id: c.id,
-            name: c.name,
-            slug: c.slug,
-            description: c.description ?? fb?.description ?? null,
-            imageUrl: c.imageUrl ?? fb?.imageUrl ?? null,
-            seoTitle: c.seoTitle ?? fb?.seoTitle ?? null,
-            seoDescription: c.seoDescription ?? fb?.seoDescription ?? null,
-            isFeatured: c.isFeatured ?? fb?.isFeatured ?? true,
-          };
-        });
-      }
+    const json = await fetchJsonWithRetry<{ data?: CategoryDTO[] }>(
+      `${getInternalApiBase()}/categories`,
+    );
+    if (Array.isArray(json?.data) && json.data.length > 0) {
+      const mapped = json.data.map((c) => {
+        const fb = FALLBACK_CATEGORIES.find((f) => f.slug === c.slug);
+        return {
+          id: c.id,
+          name: c.name,
+          slug: c.slug,
+          description: c.description ?? fb?.description ?? null,
+          imageUrl: c.imageUrl ?? fb?.imageUrl ?? null,
+          seoTitle: c.seoTitle ?? fb?.seoTitle ?? null,
+          seoDescription: c.seoDescription ?? fb?.seoDescription ?? null,
+          isFeatured: c.isFeatured ?? fb?.isFeatured ?? true,
+        };
+      });
+      lastGoodCategories = mapped;
+      return mapped;
     }
   } catch {
-    // Fallback during static build or transient API unavailability
+    // Fallback below
   }
-  return FALLBACK_CATEGORIES;
+  return lastGoodCategories || FALLBACK_CATEGORIES;
 }
 
 export async function getAllActiveProducts(): Promise<ProductCardDTO[]> {
@@ -274,23 +296,23 @@ export async function getAllActiveProducts(): Promise<ProductCardDTO[]> {
     if (globalThis.__yssApi) {
       const result = await globalThis.__yssApi.getProducts({ limit: 100 });
       if (Array.isArray(result?.items) && result.items.length > 0) {
-        return result.items.map(mapBackendProduct);
+        const mapped = result.items.map(mapBackendProduct);
+        lastGoodProducts = mapped;
+        return mapped;
       }
     }
-    const res = await fetch(`${getInternalApiBase()}/products?limit=100`, {
-      cache: "no-store",
-      signal: AbortSignal.timeout(2500),
-    });
-    if (res.ok) {
-      const json = (await res.json()) as { data?: BackendProduct[] };
-      if (Array.isArray(json.data) && json.data.length > 0) {
-        return json.data.map(mapBackendProduct);
-      }
+    const json = await fetchJsonWithRetry<{ data?: BackendProduct[] }>(
+      `${getInternalApiBase()}/products?limit=100`,
+    );
+    if (Array.isArray(json?.data) && json.data.length > 0) {
+      const mapped = json.data.map(mapBackendProduct);
+      lastGoodProducts = mapped;
+      return mapped;
     }
   } catch {
-    // Fallback during static build or transient API unavailability
+    // Fallback below
   }
-  return FALLBACK_PRODUCTS;
+  return lastGoodProducts || FALLBACK_PRODUCTS;
 }
 
 export async function getProductBySlug(slug: string): Promise<ProductCardDTO | null> {
@@ -307,31 +329,26 @@ export async function getProductBySlug(slug: string): Promise<ProductCardDTO | n
         return mapBackendProduct(raw);
       }
     }
-    const res = await fetch(
-      `${getInternalApiBase()}/products/${encodeURIComponent(slug)}`,
-      {
-        cache: "no-store",
-        signal: AbortSignal.timeout(2500),
-      },
-    );
-    if (res.ok) {
-      const json = (await res.json()) as {
-        data?: BackendProduct | { product?: BackendProduct };
-      };
-      if (json.data) {
-        const raw =
-          "product" in json.data && json.data.product
-            ? json.data.product
-            : (json.data as BackendProduct);
-        if (raw && raw.slug) {
-          return mapBackendProduct(raw);
-        }
+    const json = await fetchJsonWithRetry<{
+      data?: BackendProduct | { product?: BackendProduct };
+    }>(`${getInternalApiBase()}/products/${encodeURIComponent(slug)}`);
+    if (json?.data) {
+      const raw =
+        "product" in json.data && json.data.product
+          ? json.data.product
+          : (json.data as BackendProduct);
+      if (raw && raw.slug) {
+        return mapBackendProduct(raw);
       }
     }
   } catch {
     // Fallback below
   }
-  return FALLBACK_PRODUCTS.find((item) => item.slug === slug) ?? null;
+  return (
+    lastGoodProducts?.find((item) => item.slug === slug) ??
+    FALLBACK_PRODUCTS.find((item) => item.slug === slug) ??
+    null
+  );
 }
 
 export async function getSiteSetting(key: string, defaultValue: string): Promise<string> {
