@@ -168,13 +168,34 @@ export class CheckoutService {
     const orderNumber = this.generateOrderNumber();
 
     const normalizedEmail = dto.customerEmail.toLowerCase().trim();
-    const existingUser = !userId
-      ? await this.prisma.user.findUnique({
-          where: { email: normalizedEmail },
+    let resolvedUserId = userId || null;
+
+    if (!resolvedUserId) {
+      const existingUser = await this.prisma.user.findUnique({
+        where: { email: normalizedEmail },
+        select: { id: true },
+      });
+      if (existingUser) {
+        resolvedUserId = existingUser.id;
+      } else {
+        const customerRole = await this.prisma.role.findUnique({
+          where: { name: 'CUSTOMER' },
           select: { id: true },
-        })
-      : null;
-    const resolvedUserId = userId || existingUser?.id || null;
+        });
+        if (customerRole) {
+          const autoUser = await this.prisma.user.create({
+            data: {
+              name: dto.customerName.trim(),
+              email: normalizedEmail,
+              phone: dto.customerPhone,
+              roleId: customerRole.id,
+            },
+            select: { id: true },
+          });
+          resolvedUserId = autoUser.id;
+        }
+      }
+    }
 
     const order = await this.prisma.$transaction(async (tx) => {
       const created = await tx.order.create({
@@ -238,18 +259,32 @@ export class CheckoutService {
       return created;
     });
 
-    // Non-blocking BullMQ notification
-    void this.notifications.enqueue({
+    // Send real order confirmation email with ordered items
+    const itemsText = orderItems
+      .map(
+        (i) =>
+          `- ${i.productName}${i.variantLabel ? ` (${i.variantLabel})` : ''} x ${i.quantity} = ₹${i.totalPrice}`,
+      )
+      .join('\n');
+    const itemsHtml = orderItems
+      .map(
+        (i) =>
+          `<tr><td style="padding:8px 0;border-bottom:1px solid #eee;">${i.productName}${i.variantLabel ? ` (${i.variantLabel})` : ''} × ${i.quantity}</td><td style="padding:8px 0;border-bottom:1px solid #eee;text-align:right;font-weight:bold;">₹${i.totalPrice}</td></tr>`,
+      )
+      .join('');
+
+    const addrLine = `${dto.shippingAddress.line1}, ${dto.shippingAddress.city}, ${dto.shippingAddress.state} - ${dto.shippingAddress.pincode}`;
+    const emailText = `Hi ${dto.customerName},\n\nYour order ${order.orderNumber} has been placed successfully!\n\nItems Ordered:\n${itemsText}\n\nSubtotal: ₹${subtotal}\nDiscount: -₹${discountAmount}\nShipping: ₹${shippingCost}\nTotal Payable: ₹${totalAmount}\nPayment Method: ${dto.paymentMethod}\nShipping Address: ${addrLine}\n\nThank you for shopping with YourSecretSanta!`;
+    const emailHtml = `<div style="font-family:sans-serif;max-width:560px;margin:auto;padding:24px;border:1px solid #e6dfd5;border-radius:16px;"><h2 style="color:#6B1D2F;margin-top:0;">Order Confirmed — ${order.orderNumber}</h2><p>Hi ${dto.customerName},</p><p>Thank you for your order! Here are your order details:</p><table style="width:100%;border-collapse:collapse;margin:16px 0;">${itemsHtml}</table><p style="margin:4px 0;">Subtotal: <strong>₹${subtotal}</strong></p>${discountAmount > 0 ? `<p style="margin:4px 0;color:#15803d;">Discount: <strong>-₹${discountAmount}</strong></p>` : ''}<p style="margin:4px 0;">Shipping: <strong>${shippingCost === 0 ? 'FREE' : `₹${shippingCost}`}</strong></p><p style="font-size:18px;color:#6B1D2F;margin:12px 0;">Total Payable: <strong>₹${totalAmount}</strong> (${dto.paymentMethod})</p><p style="font-size:13px;color:#555;">Delivery Address: ${addrLine}</p></div>`;
+
+    void this.notifications.sendEmailNow({
       userId: resolvedUserId || undefined,
-      channel: 'EMAIL',
-      recipient: normalizedEmail,
-      subject: `Order ${order.orderNumber} Received — YourSecretSanta`,
-      body: `Thank you ${dto.customerName}! Your order ${order.orderNumber} totaling ₹${totalAmount} has been created.`,
+      to: normalizedEmail,
+      subject: `Order ${order.orderNumber} Confirmed — YourSecretSanta`,
+      text: emailText,
+      html: emailHtml,
     });
 
-    return {
-      ...order,
-      requiresAccountSetup: !resolvedUserId,
-    };
+    return order;
   }
 }

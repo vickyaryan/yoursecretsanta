@@ -4,10 +4,10 @@ import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import Script from "next/script";
 import { useSearchParams } from "next/navigation";
-import { ShieldCheck, Lock, CheckCircle2, ArrowRight, Tag, X } from "lucide-react";
+import { ShieldCheck, Lock, CheckCircle2, ArrowRight, Tag } from "lucide-react";
 import { useStore } from "@/components/providers/StoreProvider";
 import { formatINR, calculateShipping } from "@/lib/format";
-import { apiClient, ApiError, setStoredTokens } from "@/lib/api-client";
+import { apiClient, ApiError } from "@/lib/api-client";
 
 declare global {
   interface Window {
@@ -43,16 +43,7 @@ function CheckoutFormContent() {
     orderNumber: string;
     totalAmount: number;
     paymentMethod: string;
-    customerEmail?: string;
-    customerName?: string;
-    customerPhone?: string;
   } | null>(null);
-  const [showPasswordModal, setShowPasswordModal] = useState(false);
-  const [setupPassword, setSetupPassword] = useState("");
-  const [setupConfirm, setSetupConfirm] = useState("");
-  const [setupErr, setSetupErr] = useState<string | null>(null);
-  const [setupSaving, setSetupSaving] = useState(false);
-  const [accountCreated, setAccountCreated] = useState(false);
 
   useEffect(() => {
     fetch("/api/settings/public")
@@ -142,13 +133,7 @@ function CheckoutFormContent() {
           orderNumber: order.orderNumber,
           totalAmount: Number(order.totalAmount),
           paymentMethod: "Cash on Delivery",
-          customerEmail,
-          customerName,
-          customerPhone,
         });
-        if (order.requiresAccountSetup) {
-          setShowPasswordModal(true);
-        }
         setSubmitting(false);
         return;
       }
@@ -205,13 +190,7 @@ function CheckoutFormContent() {
               orderNumber: verifyRes.data?.orderNumber || rp.orderNumber,
               totalAmount: Number(order.totalAmount),
               paymentMethod: "Razorpay Online",
-              customerEmail,
-              customerName,
-              customerPhone,
             });
-            if (order.requiresAccountSetup) {
-              setShowPasswordModal(true);
-            }
           } catch (err) {
             setErrorMsg(
               err instanceof ApiError ? err.message : "Payment verification failed.",
@@ -243,42 +222,6 @@ function CheckoutFormContent() {
     }
   };
 
-  const handleCreateAccountFromOrder = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSetupErr(null);
-    if (setupPassword.length < 8) {
-      setSetupErr("Password must be at least 8 characters.");
-      return;
-    }
-    if (setupPassword !== setupConfirm) {
-      setSetupErr("Passwords do not match.");
-      return;
-    }
-    setSetupSaving(true);
-    try {
-      const res = await apiClient.post<{
-        accessToken: string;
-        refreshToken: string;
-      }>("/auth/register", {
-        name: confirmedOrder?.customerName || customerName,
-        email: confirmedOrder?.customerEmail || customerEmail,
-        phone: confirmedOrder?.customerPhone || customerPhone,
-        password: setupPassword,
-      });
-      if (res.data?.accessToken && res.data?.refreshToken) {
-        setStoredTokens(res.data.accessToken, res.data.refreshToken);
-      }
-      setAccountCreated(true);
-      setShowPasswordModal(false);
-    } catch (err) {
-      setSetupErr(
-        err instanceof ApiError ? err.message : "Could not create account."
-      );
-    } finally {
-      setSetupSaving(false);
-    }
-  };
-
   if (confirmedOrder) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16 text-center">
@@ -307,16 +250,6 @@ function CheckoutFormContent() {
             </div>
           </div>
 
-          {accountCreated && (
-            <p className="mt-4 rounded-xl bg-emerald-50 p-3 text-xs font-medium text-emerald-800">
-              Profile created & order linked! You can track your order anytime in{" "}
-              <Link href="/account/orders" className="underline">
-                My Orders
-              </Link>
-              .
-            </p>
-          )}
-
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <Link
               href="/account/orders"
@@ -333,81 +266,6 @@ function CheckoutFormContent() {
             </Link>
           </div>
         </div>
-
-        {showPasswordModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
-            <div className="relative w-full max-w-md rounded-3xl border border-gold/40 bg-surface p-7 text-left shadow-2xl">
-              <button
-                type="button"
-                onClick={() => setShowPasswordModal(false)}
-                className="absolute right-4 top-4 rounded-full p-1.5 text-taupe hover:bg-surface-muted"
-                aria-label="Close"
-              >
-                <X className="h-4 w-4" />
-              </button>
-              <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-burgundy text-gold">
-                  <Lock className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <div>
-                  <h2 className="font-serif text-xl font-semibold text-foreground">
-                    Set a Password to Save Your Profile
-                  </h2>
-                  <p className="text-xs text-taupe">
-                    {confirmedOrder.customerEmail}
-                  </p>
-                </div>
-              </div>
-              <p className="mt-3 text-xs text-taupe">
-                Create a password now to track this order, save addresses, and manage returns.
-              </p>
-
-              <form onSubmit={handleCreateAccountFromOrder} className="mt-5 space-y-3">
-                <div>
-                  <label className="block text-xs font-semibold">Password (min 8 chars)</label>
-                  <input
-                    type="password"
-                    required
-                    minLength={8}
-                    value={setupPassword}
-                    onChange={(e) => setSetupPassword(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold">Confirm Password</label>
-                  <input
-                    type="password"
-                    required
-                    minLength={8}
-                    value={setupConfirm}
-                    onChange={(e) => setSetupConfirm(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm"
-                  />
-                </div>
-                {setupErr && (
-                  <p className="rounded-xl bg-red-50 p-2.5 text-xs text-red-800">{setupErr}</p>
-                )}
-                <div className="flex gap-2 pt-2">
-                  <button
-                    type="submit"
-                    disabled={setupSaving}
-                    className="flex-1 rounded-full bg-burgundy py-2.5 text-xs font-semibold text-background"
-                  >
-                    {setupSaving ? "Saving..." : "Set Password & Save Profile"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowPasswordModal(false)}
-                    className="rounded-full border border-border px-4 py-2.5 text-xs font-semibold text-taupe"
-                  >
-                    Later
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
       </div>
     );
   }

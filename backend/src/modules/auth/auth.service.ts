@@ -93,7 +93,7 @@ export class AuthService {
   ) {
     const email = dto.email.toLowerCase().trim();
     const existing = await this.prisma.user.findUnique({ where: { email } });
-    if (existing) {
+    if (existing && existing.passwordHash) {
       throw new ConflictException('Email is already registered');
     }
 
@@ -108,21 +108,36 @@ export class AuthService {
     });
     const emailVerifyToken = crypto.randomBytes(32).toString('hex');
 
-    const user = await this.prisma.user.create({
-      data: {
-        name: dto.name.trim(),
-        email,
-        phone: dto.phone || null,
-        passwordHash,
-        emailVerifyToken: this.hashToken(emailVerifyToken),
-        roleId: customerRole.id,
-      },
-      include: {
-        role: {
-          include: { permissions: { include: { permission: true } } },
-        },
-      },
-    });
+    const user = existing
+      ? await this.prisma.user.update({
+          where: { id: existing.id },
+          data: {
+            name: dto.name.trim(),
+            phone: dto.phone || existing.phone || null,
+            passwordHash,
+            emailVerifyToken: this.hashToken(emailVerifyToken),
+          },
+          include: {
+            role: {
+              include: { permissions: { include: { permission: true } } },
+            },
+          },
+        })
+      : await this.prisma.user.create({
+          data: {
+            name: dto.name.trim(),
+            email,
+            phone: dto.phone || null,
+            passwordHash,
+            emailVerifyToken: this.hashToken(emailVerifyToken),
+            roleId: customerRole.id,
+          },
+          include: {
+            role: {
+              include: { permissions: { include: { permission: true } } },
+            },
+          },
+        });
 
     // Link any previous guest orders placed with this email
     await this.prisma.order
