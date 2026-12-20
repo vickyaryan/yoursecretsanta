@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, CheckCircle2, Trash2, Upload } from "lucide-react";
 import Link from "next/link";
-import { apiClient, ApiError } from "@/lib/api-client";
+import { apiClient, ApiError, resolveApiImageUrl } from "@/lib/api-client";
 import type { ApiProduct } from "@/lib/api-types";
 import {
   TableSkeleton,
@@ -207,7 +207,7 @@ export default function AdminEditProductPage() {
                 className="group relative aspect-square overflow-hidden rounded-2xl border border-border bg-background"
               >
                 <img
-                  src={img.url}
+                  src={resolveApiImageUrl(img.url)}
                   alt={img.alt || product.name}
                   className="h-full w-full object-cover"
                 />

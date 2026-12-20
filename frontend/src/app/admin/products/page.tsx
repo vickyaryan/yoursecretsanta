@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Search, Trash2, Edit } from "lucide-react";
-import { apiClient } from "@/lib/api-client";
+import { apiClient, resolveApiImageUrl } from "@/lib/api-client";
 import type { ApiProduct } from "@/lib/api-types";
 import { formatINR } from "@/lib/format";
 import {
@@ -172,7 +172,7 @@ export default function AdminProductsPage() {
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         <img
-                          src={p.images?.[0]?.url || "/images/hero-gifting.svg"}
+                          src={resolveApiImageUrl(p.images?.[0]?.url)}
                           alt={p.name}
                           className="h-11 w-11 shrink-0 rounded-xl border border-border object-cover bg-surface-muted"
                         />

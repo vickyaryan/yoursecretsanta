@@ -11,6 +11,15 @@ export function getApiBaseUrl(): string {
   ).replace(/\/+$/, "");
 }
 
+export function resolveApiImageUrl(url?: string | null): string {
+  if (!url) return "/images/hero-gifting.svg";
+  if (url.startsWith("/api/")) {
+    const origin = getApiBaseUrl().replace(/\/api\/v1\/?$/i, "").replace(/\/+$/, "");
+    return origin ? `${origin}${url}` : url;
+  }
+  return url;
+}
+
 export function getStoredTokens(): {
   accessToken: string | null;
   refreshToken: string | null;
