@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { Mail, ArrowLeft, CheckCircle2, UserPlus, Lock } from "lucide-react";
 import { apiClient, ApiError } from "@/lib/api-client";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -166,14 +167,14 @@ export default function ForgotPasswordPage() {
               <label htmlFor="fp-new-pass" className="block text-xs font-semibold">
                 New Password (min 8 chars)
               </label>
-              <input
+              <PasswordInput
                 id="fp-new-pass"
-                type="password"
                 required
                 minLength={8}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm"
+                wrapperClassName="mt-1"
+                className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm"
               />
             </div>
 
@@ -181,14 +182,14 @@ export default function ForgotPasswordPage() {
               <label htmlFor="fp-conf-pass" className="block text-xs font-semibold">
                 Confirm New Password
               </label>
-              <input
+              <PasswordInput
                 id="fp-conf-pass"
-                type="password"
                 required
                 minLength={8}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm"
+                wrapperClassName="mt-1"
+                className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm"
               />
             </div>
 

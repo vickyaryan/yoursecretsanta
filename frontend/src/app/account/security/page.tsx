@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Shield, LogOut, KeyRound, CheckCircle2 } from "lucide-react";
 import { useDashboardAuth } from "@/components/providers/DashboardAuthProvider";
 import { apiClient, ApiError } from "@/lib/api-client";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 
 export default function CustomerSecurityPage() {
   const { user, logout } = useDashboardAuth();
@@ -73,8 +74,7 @@ export default function CustomerSecurityPage() {
             onChange={(e) => setToken(e.target.value)}
             className="w-full rounded-xl border border-border bg-background px-4 py-2 text-sm"
           />
-          <input
-            type="password"
+          <PasswordInput
             required
             minLength={8}
             placeholder="New password (min 8 characters)"

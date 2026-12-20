@@ -8,6 +8,7 @@ import { z } from "zod";
 import { Gift, ShieldCheck } from "lucide-react";
 import { useDashboardAuth } from "@/components/providers/DashboardAuthProvider";
 import { ApiError } from "@/lib/api-client";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 
 const loginFormSchema = z.object({
   email: z.string().email("Enter a valid email address"),
@@ -128,12 +129,12 @@ export function AuthGateCard({
               <label htmlFor="dash-pass" className="block text-xs font-semibold">
                 Password
               </label>
-              <input
+              <PasswordInput
                 id="dash-pass"
-                type="password"
                 autoComplete="current-password"
                 {...loginForm.register("password")}
-                className="mt-1 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm focus:border-burgundy focus:outline-none"
+                wrapperClassName="mt-1"
+                className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm focus:border-burgundy focus:outline-none"
               />
               {loginForm.formState.errors.password && (
                 <p className="mt-1 text-xs text-red-700">
@@ -222,12 +223,12 @@ export function AuthGateCard({
               <label htmlFor="reg-pass" className="block text-xs font-semibold">
                 Password
               </label>
-              <input
+              <PasswordInput
                 id="reg-pass"
-                type="password"
                 autoComplete="new-password"
                 {...regForm.register("password")}
-                className="mt-1 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm"
+                wrapperClassName="mt-1"
+                className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm"
               />
               {regForm.formState.errors.password && (
                 <p className="mt-1 text-xs text-red-700">

@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { Lock, CheckCircle2 } from "lucide-react";
 import { apiClient, ApiError } from "@/lib/api-client";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 
 export default function ResetPasswordPage() {
   const [token, setToken] = useState("");
@@ -85,14 +86,14 @@ export default function ResetPasswordPage() {
               <label htmlFor="rp-pass" className="block text-xs font-semibold">
                 New Password
               </label>
-              <input
+              <PasswordInput
                 id="rp-pass"
-                type="password"
                 required
                 minLength={8}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm"
+                wrapperClassName="mt-1"
+                className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm"
               />
             </div>
 
@@ -100,14 +101,14 @@ export default function ResetPasswordPage() {
               <label htmlFor="rp-confirm" className="block text-xs font-semibold">
                 Confirm New Password
               </label>
-              <input
+              <PasswordInput
                 id="rp-confirm"
-                type="password"
                 required
                 minLength={8}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm"
+                wrapperClassName="mt-1"
+                className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm"
               />
             </div>
 
