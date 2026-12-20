@@ -36,6 +36,7 @@ function CheckoutFormContent() {
   const [stateName, setStateName] = useState("");
   const [pincode, setPincode] = useState("");
   const [notes, setNotes] = useState("");
+  const [shippingMethod, setShippingMethod] = useState<"STANDARD" | "QUICK">("STANDARD");
   const [paymentMethod, setPaymentMethod] = useState<"CASHFREE" | "COD">("CASHFREE");
   const [codEnabled, setCodEnabled] = useState(true);
 
@@ -95,7 +96,7 @@ function CheckoutFormContent() {
   };
 
   const discountedSubtotal = Math.max(0, cartSubtotal - discountAmount);
-  const shippingCost = calculateShipping(discountedSubtotal);
+  const shippingCost = shippingMethod === "QUICK" ? 49 : 0;
   const totalAmount = discountedSubtotal + shippingCost;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -121,6 +122,7 @@ function CheckoutFormContent() {
           pincode,
         },
         paymentMethod,
+        shippingMethod,
         couponCode: couponCode.trim() || undefined,
         notes: notes.trim() || undefined,
         idempotencyKey: crypto.randomUUID(),
@@ -408,6 +410,61 @@ function CheckoutFormContent() {
                   className="mt-1 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm focus:border-burgundy focus:outline-none"
                 />
               </div>
+            </div>
+          </section>
+
+          <section className="rounded-3xl border border-border bg-surface p-6 sm:p-8">
+            <h2 className="font-serif text-2xl font-semibold text-foreground">
+              Shipping method
+            </h2>
+            <div className="mt-4 overflow-hidden rounded-2xl border border-border">
+              <label
+                className={`flex cursor-pointer items-center justify-between border-b border-border p-4 transition ${
+                  shippingMethod === "STANDARD"
+                    ? "bg-burgundy/5 ring-1 ring-inset ring-burgundy"
+                    : "hover:bg-surface-muted/40"
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <input
+                    type="radio"
+                    name="shippingMethod"
+                    value="STANDARD"
+                    checked={shippingMethod === "STANDARD"}
+                    onChange={() => setShippingMethod("STANDARD")}
+                    className="h-4 w-4 accent-burgundy"
+                  />
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">Standard</p>
+                    <p className="text-xs text-taupe">2 to 3 business days</p>
+                  </div>
+                </div>
+                <span className="text-sm font-bold text-foreground">FREE</span>
+              </label>
+
+              <label
+                className={`flex cursor-pointer items-center justify-between p-4 transition ${
+                  shippingMethod === "QUICK"
+                    ? "bg-burgundy/5 ring-1 ring-inset ring-burgundy"
+                    : "hover:bg-surface-muted/40"
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <input
+                    type="radio"
+                    name="shippingMethod"
+                    value="QUICK"
+                    checked={shippingMethod === "QUICK"}
+                    onChange={() => setShippingMethod("QUICK")}
+                    className="h-4 w-4 accent-burgundy"
+                  />
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">Quick</p>
+                    <p className="text-xs text-taupe">1 business day</p>
+                  </div>
+                </div>
+                <span className="text-sm font-bold text-foreground">₹49.00</span>
+              </label>
             </div>
           </section>
 
