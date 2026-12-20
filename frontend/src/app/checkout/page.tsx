@@ -133,18 +133,7 @@ function CheckoutFormContent() {
 
       const order = orderRes.data;
 
-      if (order.paymentMethod === "COD") {
-        clearCart();
-        setConfirmedOrder({
-          orderNumber: order.orderNumber,
-          totalAmount: Number(order.totalAmount),
-          paymentMethod: "Cash on Delivery",
-        });
-        setSubmitting(false);
-        return;
-      }
-
-      // Cashfree Flow
+      // Cashfree Flow (Full Online or ₹49 COD Advance)
       if (!window.Cashfree) {
         setErrorMsg("Cashfree payment gateway failed to load. Please refresh and try again.");
         setSubmitting(false);
@@ -177,10 +166,15 @@ function CheckoutFormContent() {
       }>("/payments/cashfree/verify", { orderId: cf.orderId });
 
       clearCart();
+      const paidAdvance = Math.min(49, Number(order.totalAmount));
+      const remainingOnDelivery = Math.max(0, Number(order.totalAmount) - paidAdvance);
       setConfirmedOrder({
         orderNumber: verifyRes.data?.orderNumber || cf.orderNumber,
         totalAmount: Number(order.totalAmount),
-        paymentMethod: "Cashfree Online",
+        paymentMethod:
+          order.paymentMethod === "COD"
+            ? `COD (${formatINR(paidAdvance)} advance paid via Cashfree • ${formatINR(remainingOnDelivery)} on delivery)`
+            : "Cashfree Online",
       });
       setSubmitting(false);
     } catch (err) {
@@ -443,6 +437,30 @@ function CheckoutFormContent() {
                 </div>
                 <ShieldCheck className="h-5 w-5 text-burgundy" aria-hidden="true" />
               </label>
+
+              {codEnabled && (
+                <label className="flex cursor-pointer items-center justify-between rounded-2xl border border-border p-4 transition hover:border-burgundy">
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      value="COD"
+                      checked={paymentMethod === "COD"}
+                      onChange={() => setPaymentMethod("COD")}
+                      className="h-4 w-4 accent-burgundy"
+                    />
+                    <div>
+                      <p className="text-sm font-semibold text-foreground">
+                        COD – Rs 49 advance via Cashfree (remaining on delivery)
+                      </p>
+                      <p className="text-xs text-taupe">
+                        Pay ₹49 advance now via UPI/Card &amp; remaining{" "}
+                        {formatINR(Math.max(0, totalAmount - Math.min(49, totalAmount)))} on delivery
+                      </p>
+                    </div>
+                  </div>
+                </label>
+              )}
             </div>
           </section>
         </div>
@@ -518,9 +536,21 @@ function CheckoutFormContent() {
                 </span>
               </div>
               <div className="flex justify-between border-t border-border pt-3 text-lg font-bold text-foreground">
-                <span>Total Payable</span>
+                <span>Total Order Value</span>
                 <span>{formatINR(totalAmount)}</span>
               </div>
+              {paymentMethod === "COD" && (
+                <>
+                  <div className="flex justify-between text-xs font-semibold text-burgundy">
+                    <span>Advance Payable Now (via Cashfree)</span>
+                    <span>{formatINR(Math.min(49, totalAmount))}</span>
+                  </div>
+                  <div className="flex justify-between text-xs text-taupe">
+                    <span>Remaining on Delivery (COD)</span>
+                    <span>{formatINR(Math.max(0, totalAmount - Math.min(49, totalAmount)))}</span>
+                  </div>
+                </>
+              )}
             </div>
 
             {errorMsg && (
@@ -538,7 +568,7 @@ function CheckoutFormContent() {
                 ? "Processing Order..."
                 : paymentMethod === "CASHFREE"
                 ? `Proceed to Pay ${formatINR(totalAmount)}`
-                : `Place COD Order (${formatINR(totalAmount)})`}
+                : `Pay ${formatINR(Math.min(49, totalAmount))} Advance & Place COD Order`}
             </button>
           </div>
         </aside>
