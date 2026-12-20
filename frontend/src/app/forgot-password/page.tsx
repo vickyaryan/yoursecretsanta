@@ -2,15 +2,22 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Mail, ArrowLeft, CheckCircle2, UserPlus } from "lucide-react";
+import { Mail, ArrowLeft, CheckCircle2, UserPlus, Lock } from "lucide-react";
 import { apiClient, ApiError } from "@/lib/api-client";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
+  const [codeSent, setCodeSent] = useState(false);
   const [sentMessage, setSentMessage] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const [code, setCode] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [resetLoading, setResetLoading] = useState(false);
+  const [resetDone, setResetDone] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -19,13 +26,15 @@ export default function ForgotPasswordPage() {
     setNotFound(false);
     setErrorMsg(null);
     try {
-      const res = await apiClient.post<{ sent: boolean; message: string }>(
-        "/auth/forgot-password",
-        { email: email.trim() }
-      );
+      const res = await apiClient.post<{
+        sent: boolean;
+        emailDelivered?: boolean;
+        message: string;
+      }>("/auth/forgot-password", { email: email.trim() });
       setSentMessage(
-        res.data?.message || "Password reset link has been sent to your email."
+        res.data?.message || "Verification code has been sent to your email."
       );
+      setCodeSent(true);
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) {
         setNotFound(true);
@@ -45,6 +54,39 @@ export default function ForgotPasswordPage() {
     }
   };
 
+  const handleResetSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
+    if (!code.trim()) {
+      setErrorMsg("Please enter the 6-digit verification code sent to your email.");
+      return;
+    }
+    if (newPassword.length < 8) {
+      setErrorMsg("Password must be at least 8 characters long.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setErrorMsg("Passwords do not match.");
+      return;
+    }
+    setResetLoading(true);
+    try {
+      await apiClient.post("/auth/reset-password", {
+        token: code.trim(),
+        newPassword,
+      });
+      setResetDone(true);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ApiError
+          ? err.message
+          : "Verification code is invalid or expired."
+      );
+    } finally {
+      setResetLoading(false);
+    }
+  };
+
   return (
     <div className="mx-auto max-w-md px-4 py-16">
       <div className="rounded-3xl border border-border bg-surface p-8 shadow-sm">
@@ -58,31 +100,123 @@ export default function ForgotPasswordPage() {
 
         <div className="mt-4 flex items-center gap-3">
           <span className="flex h-10 w-10 items-center justify-center rounded-full bg-burgundy text-gold">
-            <Mail className="h-5 w-5" aria-hidden="true" />
+            {codeSent ? (
+              <Lock className="h-5 w-5" aria-hidden="true" />
+            ) : (
+              <Mail className="h-5 w-5" aria-hidden="true" />
+            )}
           </span>
           <div>
             <h1 className="font-serif text-2xl font-semibold text-foreground">
-              Forgot Password
+              {resetDone
+                ? "Password Updated"
+                : codeSent
+                  ? "Enter Verification Code"
+                  : "Forgot Password"}
             </h1>
             <p className="text-xs text-taupe">
-              Enter your registered email to receive a reset link
+              {resetDone
+                ? "Your password has been changed successfully"
+                : codeSent
+                  ? `Enter the 6-digit code sent to ${email.trim()}`
+                  : "Enter your registered email to receive a verification code"}
             </p>
           </div>
         </div>
 
-        {sentMessage ? (
+        {resetDone ? (
           <div className="mt-6 space-y-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-sm text-emerald-900">
             <div className="flex items-start gap-2.5">
               <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
-              <p>{sentMessage}</p>
+              <p>Your password has been updated successfully. You can now sign in.</p>
             </div>
             <Link
               href="/account"
               className="inline-block rounded-full bg-burgundy px-5 py-2 text-xs font-semibold text-background"
             >
-              Return to Sign In
+              Sign In Now
             </Link>
           </div>
+        ) : codeSent ? (
+          <form onSubmit={handleResetSubmit} className="mt-6 space-y-4">
+            {sentMessage && (
+              <div className="flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+                <p>{sentMessage}</p>
+              </div>
+            )}
+
+            <div>
+              <label htmlFor="fp-code" className="block text-xs font-semibold">
+                6-Digit Verification Code
+              </label>
+              <input
+                id="fp-code"
+                type="text"
+                inputMode="numeric"
+                required
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                placeholder="e.g. 482910"
+                className="mt-1 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm tracking-widest"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="fp-new-pass" className="block text-xs font-semibold">
+                New Password (min 8 chars)
+              </label>
+              <input
+                id="fp-new-pass"
+                type="password"
+                required
+                minLength={8}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="fp-conf-pass" className="block text-xs font-semibold">
+                Confirm New Password
+              </label>
+              <input
+                id="fp-conf-pass"
+                type="password"
+                required
+                minLength={8}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm"
+              />
+            </div>
+
+            {errorMsg && (
+              <div className="rounded-2xl bg-red-50 p-4 text-xs text-red-800">
+                {errorMsg}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={resetLoading}
+              className="w-full rounded-full bg-burgundy py-3 text-sm font-semibold text-background transition hover:bg-burgundy-dark disabled:opacity-60"
+            >
+              {resetLoading ? "Updating..." : "Verify Code & Update Password"}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setCodeSent(false);
+                setErrorMsg(null);
+              }}
+              className="w-full text-center text-xs font-semibold text-burgundy hover:underline"
+            >
+              Use a different email / Resend code
+            </button>
+          </form>
         ) : (
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div>
@@ -122,7 +256,7 @@ export default function ForgotPasswordPage() {
               disabled={loading}
               className="w-full rounded-full bg-burgundy py-3 text-sm font-semibold text-background transition hover:bg-burgundy-dark disabled:opacity-60"
             >
-              {loading ? "Checking & Sending..." : "Send Reset Link"}
+              {loading ? "Sending..." : "Send Verification Code"}
             </button>
           </form>
         )}
