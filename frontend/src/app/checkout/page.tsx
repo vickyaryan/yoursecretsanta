@@ -443,29 +443,6 @@ function CheckoutFormContent() {
                 </div>
                 <ShieldCheck className="h-5 w-5 text-burgundy" aria-hidden="true" />
               </label>
-
-              {codEnabled && (
-                <label className="flex cursor-pointer items-center justify-between rounded-2xl border border-border p-4 transition hover:border-burgundy">
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="radio"
-                      name="paymentMethod"
-                      value="COD"
-                      checked={paymentMethod === "COD"}
-                      onChange={() => setPaymentMethod("COD")}
-                      className="h-4 w-4 accent-burgundy"
-                    />
-                    <div>
-                      <p className="text-sm font-semibold text-foreground">
-                        Cash on Delivery (COD)
-                      </p>
-                      <p className="text-xs text-taupe">
-                        Pay in cash or UPI upon delivery at your doorstep
-                      </p>
-                    </div>
-                  </div>
-                </label>
-              )}
             </div>
           </section>
         </div>
