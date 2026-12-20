@@ -9,6 +9,7 @@ import { apiClient } from "@/lib/api-client";
 import type { ApiOrder } from "@/lib/api-types";
 import { formatINR } from "@/lib/format";
 import { useStore } from "@/components/providers/StoreProvider";
+import { useDashboardAuth } from "@/components/providers/DashboardAuthProvider";
 import {
   StatusBadge,
   TableSkeleton,
@@ -20,6 +21,10 @@ export default function CustomerOrderDetailPage() {
   const { orderId } = useParams<{ orderId: string }>();
   const queryClient = useQueryClient();
   const { addToCart, showToast } = useStore();
+  const { user } = useDashboardAuth();
+  const isAdmin = ["SUPER_ADMIN", "ADMIN", "ORDER_MANAGER"].includes(
+    user?.role?.name || ""
+  );
 
   const orderQuery = useQuery({
     queryKey: ["customer", "order", orderId],
@@ -163,32 +168,34 @@ export default function CustomerOrderDetailPage() {
           </div>
 
           <div className="flex flex-col gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                for (const item of order.items) {
-                  addToCart(
-                    {
-                      productId: item.productId,
-                      slug: item.productSlug,
-                      title: item.productName,
-                      price: Number(item.unitPrice),
-                      imageUrl: "/images/hero-gifting.svg",
-                      maxStock: 20,
-                    },
-                    item.quantity,
-                    false
-                  );
-                }
-                showToast("Items added to bag for reorder");
-              }}
-              className="inline-flex items-center justify-center gap-2 rounded-full border border-border bg-surface py-2.5 text-xs font-semibold text-foreground hover:border-burgundy"
-            >
-              <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
-              Reorder All Items
-            </button>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => {
+                  for (const item of order.items) {
+                    addToCart(
+                      {
+                        productId: item.productId,
+                        slug: item.productSlug,
+                        title: item.productName,
+                        price: Number(item.unitPrice),
+                        imageUrl: "/images/hero-gifting.svg",
+                        maxStock: 20,
+                      },
+                      item.quantity,
+                      false
+                    );
+                  }
+                  showToast("Items added to bag for reorder");
+                }}
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-border bg-surface py-2.5 text-xs font-semibold text-foreground hover:border-burgundy"
+              >
+                <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+                Reorder All Items
+              </button>
+            )}
 
-            {["PENDING", "CONFIRMED"].includes(order.status) && (
+            {isAdmin && ["PENDING", "CONFIRMED"].includes(order.status) && (
               <ConfirmDialog
                 title="Cancel Order?"
                 message={`Cancel ${order.orderNumber}? Reserved stock will be released.`}

@@ -8,6 +8,7 @@ import { apiClient } from "@/lib/api-client";
 import type { ApiOrder } from "@/lib/api-types";
 import { formatINR } from "@/lib/format";
 import { useStore } from "@/components/providers/StoreProvider";
+import { useDashboardAuth } from "@/components/providers/DashboardAuthProvider";
 import {
   StatusBadge,
   TableSkeleton,
@@ -19,6 +20,10 @@ import {
 export default function CustomerOrdersPage() {
   const queryClient = useQueryClient();
   const { addToCart, showToast } = useStore();
+  const { user } = useDashboardAuth();
+  const isAdmin = ["SUPER_ADMIN", "ADMIN", "ORDER_MANAGER"].includes(
+    user?.role?.name || ""
+  );
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
 
@@ -165,15 +170,17 @@ export default function CustomerOrdersPage() {
                   >
                     View Details
                   </Link>
-                  <button
-                    type="button"
-                    onClick={() => handleReorder(order)}
-                    className="inline-flex items-center gap-1 rounded-full border border-border px-4 py-1.5 text-xs font-semibold text-foreground hover:border-burgundy"
-                  >
-                    <RotateCw className="h-3 w-3" aria-hidden="true" />
-                    Reorder
-                  </button>
-                  {["PENDING", "CONFIRMED"].includes(order.status) && (
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => handleReorder(order)}
+                      className="inline-flex items-center gap-1 rounded-full border border-border px-4 py-1.5 text-xs font-semibold text-foreground hover:border-burgundy"
+                    >
+                      <RotateCw className="h-3 w-3" aria-hidden="true" />
+                      Reorder
+                    </button>
+                  )}
+                  {isAdmin && ["PENDING", "CONFIRMED"].includes(order.status) && (
                     <ConfirmDialog
                       title="Cancel Order?"
                       message={`Are you sure you want to cancel ${order.orderNumber}? Reserved stock will be released.`}
