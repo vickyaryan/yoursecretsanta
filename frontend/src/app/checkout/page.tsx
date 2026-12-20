@@ -11,9 +11,15 @@ import { apiClient, ApiError } from "@/lib/api-client";
 
 declare global {
   interface Window {
-    Razorpay?: new (options: Record<string, unknown>) => {
-      open: () => void;
-      on: (event: string, cb: (resp: { error?: { description?: string } }) => void) => void;
+    Cashfree?: (options: { mode: "production" | "sandbox" }) => {
+      checkout: (options: {
+        paymentSessionId: string;
+        redirectTarget?: "_self" | "_blank" | "_top" | "_modal";
+      }) => Promise<{
+        error?: { message?: string };
+        redirect?: boolean;
+        paymentDetails?: { paymentMessage?: string };
+      }>;
     };
   }
 }
@@ -30,7 +36,7 @@ function CheckoutFormContent() {
   const [stateName, setStateName] = useState("");
   const [pincode, setPincode] = useState("");
   const [notes, setNotes] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<"RAZORPAY" | "COD">("RAZORPAY");
+  const [paymentMethod, setPaymentMethod] = useState<"CASHFREE" | "COD">("CASHFREE");
   const [codEnabled, setCodEnabled] = useState(true);
 
   const [couponCode, setCouponCode] = useState(searchParams.get("coupon") || "");
@@ -138,80 +144,45 @@ function CheckoutFormContent() {
         return;
       }
 
-      // Razorpay Flow
-      if (!window.Razorpay) {
-        setErrorMsg("Razorpay payment gateway failed to load. Please refresh and try again.");
+      // Cashfree Flow
+      if (!window.Cashfree) {
+        setErrorMsg("Cashfree payment gateway failed to load. Please refresh and try again.");
         setSubmitting(false);
         return;
       }
 
-      const rpRes = await apiClient.post<{
+      const cfRes = await apiClient.post<{
         orderId: string;
         orderNumber: string;
-        razorpayOrderId: string;
-        amount: number;
-        currency: string;
-        keyId: string;
-      }>("/payments/create-order", { orderId: order.id });
-      const rp = rpRes.data;
+        paymentSessionId: string;
+        environment: "production" | "sandbox";
+      }>("/payments/cashfree/create-order", { orderId: order.id });
+      const cf = cfRes.data;
 
-      const rzp = new window.Razorpay({
-        key: rp.keyId,
-        amount: rp.amount,
-        currency: rp.currency,
-        name: "YourSecretSanta",
-        description: `Order ${rp.orderNumber}`,
-        order_id: rp.razorpayOrderId,
-        prefill: {
-          name: customerName,
-          email: customerEmail,
-          contact: customerPhone,
-        },
-        theme: {
-          color: "#6B1D2F",
-        },
-        handler: async (response: {
-          razorpay_order_id: string;
-          razorpay_payment_id: string;
-          razorpay_signature: string;
-        }) => {
-          try {
-            const verifyRes = await apiClient.post<{
-              verified: boolean;
-              orderNumber: string;
-            }>("/payments/verify", {
-              orderId: rp.orderId,
-              razorpay_order_id: response.razorpay_order_id,
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature,
-            });
-            clearCart();
-            setConfirmedOrder({
-              orderNumber: verifyRes.data?.orderNumber || rp.orderNumber,
-              totalAmount: Number(order.totalAmount),
-              paymentMethod: "Razorpay Online",
-            });
-          } catch (err) {
-            setErrorMsg(
-              err instanceof ApiError ? err.message : "Payment verification failed.",
-            );
-          } finally {
-            setSubmitting(false);
-          }
-        },
-        modal: {
-          ondismiss: () => {
-            setSubmitting(false);
-          },
-        },
+      const cashfree = window.Cashfree({ mode: cf.environment || "production" });
+      const result = await cashfree.checkout({
+        paymentSessionId: cf.paymentSessionId,
+        redirectTarget: "_modal",
       });
 
-      rzp.on("payment.failed", (resp) => {
-        setErrorMsg(resp.error?.description || "Payment was declined. Please try again.");
+      if (result.error) {
+        setErrorMsg(result.error.message || "Payment was cancelled or declined.");
         setSubmitting(false);
-      });
+        return;
+      }
 
-      rzp.open();
+      const verifyRes = await apiClient.post<{
+        verified: boolean;
+        orderNumber: string;
+      }>("/payments/cashfree/verify", { orderId: cf.orderId });
+
+      clearCart();
+      setConfirmedOrder({
+        orderNumber: verifyRes.data?.orderNumber || cf.orderNumber,
+        totalAmount: Number(order.totalAmount),
+        paymentMethod: "Cashfree Online",
+      });
+      setSubmitting(false);
     } catch (err) {
       setErrorMsg(
         err instanceof ApiError
@@ -289,7 +260,7 @@ function CheckoutFormContent() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-      <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload" />
+      <Script src="https://sdk.cashfree.com/js/v3/cashfree.js" strategy="lazyOnload" />
 
       <div className="flex items-center justify-between border-b border-border pb-6">
         <h1 className="font-serif text-4xl font-semibold text-foreground">Secure Checkout</h1>
@@ -456,14 +427,14 @@ function CheckoutFormContent() {
                   <input
                     type="radio"
                     name="paymentMethod"
-                    value="RAZORPAY"
-                    checked={paymentMethod === "RAZORPAY"}
-                    onChange={() => setPaymentMethod("RAZORPAY")}
+                    value="CASHFREE"
+                    checked={paymentMethod === "CASHFREE"}
+                    onChange={() => setPaymentMethod("CASHFREE")}
                     className="h-4 w-4 accent-burgundy"
                   />
                   <div>
                     <p className="text-sm font-semibold text-foreground">
-                      Pay Online via Razorpay
+                      Pay Online via Cashfree
                     </p>
                     <p className="text-xs text-taupe">
                       UPI (GPay, PhonePe), Credit/Debit Cards, NetBanking &amp; Wallets
@@ -588,7 +559,7 @@ function CheckoutFormContent() {
             >
               {submitting
                 ? "Processing Order..."
-                : paymentMethod === "RAZORPAY"
+                : paymentMethod === "CASHFREE"
                 ? `Proceed to Pay ${formatINR(totalAmount)}`
                 : `Place COD Order (${formatINR(totalAmount)})`}
             </button>
