@@ -96,7 +96,8 @@ function CheckoutFormContent() {
   };
 
   const discountedSubtotal = Math.max(0, cartSubtotal - discountAmount);
-  const shippingCost = shippingMethod === "QUICK" ? 49 : 0;
+  const shippingCost =
+    discountedSubtotal < 999 || shippingMethod === "QUICK" ? 49 : 0;
   const totalAmount = discountedSubtotal + shippingCost;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -436,10 +437,14 @@ function CheckoutFormContent() {
                   />
                   <div>
                     <p className="text-sm font-semibold text-foreground">Standard</p>
-                    <p className="text-xs text-taupe">2 to 3 business days</p>
+                    <p className="text-xs text-taupe">
+                      2 to 3 business days{discountedSubtotal < 999 ? " • Free above ₹999" : ""}
+                    </p>
                   </div>
                 </div>
-                <span className="text-sm font-bold text-foreground">FREE</span>
+                <span className="text-sm font-bold text-foreground">
+                  {discountedSubtotal < 999 ? "₹49.00" : "FREE"}
+                </span>
               </label>
 
               <label

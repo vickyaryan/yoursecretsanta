@@ -116,6 +116,7 @@ export default function AdminOrdersPage() {
                 <tr>
                   <th className="px-4 py-3">Order #</th>
                   <th className="px-4 py-3">Customer</th>
+                  <th className="px-4 py-3">Products</th>
                   <th className="px-4 py-3">Payment</th>
                   <th className="px-4 py-3">Total</th>
                   <th className="px-4 py-3">Status</th>
@@ -129,6 +130,20 @@ export default function AdminOrdersPage() {
                     <td className="px-4 py-3">
                       {o.customerName}
                       <div className="text-xs text-taupe">{o.customerPhone}</div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <ul className="space-y-0.5 text-xs">
+                        {o.items?.length ? (
+                          o.items.map((item) => (
+                            <li key={item.id} className="font-medium text-foreground">
+                              {item.productName}
+                              {item.variantLabel ? ` (${item.variantLabel})` : ""} × {item.quantity}
+                            </li>
+                          ))
+                        ) : (
+                          <li className="text-taupe">—</li>
+                        )}
+                      </ul>
                     </td>
                     <td className="px-4 py-3">
                       {o.paymentMethod}
