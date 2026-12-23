@@ -36,7 +36,7 @@ function CheckoutFormContent() {
   const [stateName, setStateName] = useState("");
   const [pincode, setPincode] = useState("");
   const [notes, setNotes] = useState("");
-  const [shippingMethod, setShippingMethod] = useState<"STANDARD" | "QUICK">("STANDARD");
+  const [shippingMethod, setShippingMethod] = useState<"QUICK" | "STANDARD">("QUICK");
   const [paymentMethod, setPaymentMethod] = useState<"CASHFREE" | "COD">("CASHFREE");
   const [codEnabled, setCodEnabled] = useState(true);
 
@@ -96,9 +96,8 @@ function CheckoutFormContent() {
   };
 
   const discountedSubtotal = Math.max(0, cartSubtotal - discountAmount);
-  const shippingCost =
-    discountedSubtotal < 999 || shippingMethod === "QUICK" ? 49 : 0;
-  const totalAmount = discountedSubtotal + shippingCost;
+  const shippingCost = 0;
+  const totalAmount = discountedSubtotal;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -136,7 +135,7 @@ function CheckoutFormContent() {
 
       const order = orderRes.data;
 
-      // Cashfree Flow (Full Online or ₹49 COD Advance)
+      // Cashfree Flow (Full Online or ₹99 COD Advance)
       if (!window.Cashfree) {
         setErrorMsg("Cashfree payment gateway failed to load. Please refresh and try again.");
         setSubmitting(false);
@@ -169,7 +168,7 @@ function CheckoutFormContent() {
       }>("/payments/cashfree/verify", { orderId: cf.orderId });
 
       clearCart();
-      const paidAdvance = Math.min(49, Number(order.totalAmount));
+      const paidAdvance = Math.min(99, Number(order.totalAmount));
       const remainingOnDelivery = Math.max(0, Number(order.totalAmount) - paidAdvance);
       setConfirmedOrder({
         orderNumber: verifyRes.data?.orderNumber || cf.orderNumber,
@@ -419,41 +418,7 @@ function CheckoutFormContent() {
               Shipping method
             </h2>
             <div className="mt-4 overflow-hidden rounded-2xl border border-border">
-              <label
-                className={`flex cursor-pointer items-center justify-between border-b border-border p-4 transition ${
-                  shippingMethod === "STANDARD"
-                    ? "bg-burgundy/5 ring-1 ring-inset ring-burgundy"
-                    : "hover:bg-surface-muted/40"
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <input
-                    type="radio"
-                    name="shippingMethod"
-                    value="STANDARD"
-                    checked={shippingMethod === "STANDARD"}
-                    onChange={() => setShippingMethod("STANDARD")}
-                    className="h-4 w-4 accent-burgundy"
-                  />
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">Standard</p>
-                    <p className="text-xs text-taupe">
-                      2 to 3 business days{discountedSubtotal < 999 ? " • Free above ₹999" : ""}
-                    </p>
-                  </div>
-                </div>
-                <span className="text-sm font-bold text-foreground">
-                  {discountedSubtotal < 999 ? "₹49.00" : "FREE"}
-                </span>
-              </label>
-
-              <label
-                className={`flex cursor-pointer items-center justify-between p-4 transition ${
-                  shippingMethod === "QUICK"
-                    ? "bg-burgundy/5 ring-1 ring-inset ring-burgundy"
-                    : "hover:bg-surface-muted/40"
-                }`}
-              >
+              <label className="flex cursor-pointer items-center justify-between bg-burgundy/5 p-4 ring-1 ring-inset ring-burgundy">
                 <div className="flex items-center gap-3">
                   <input
                     type="radio"
@@ -464,11 +429,13 @@ function CheckoutFormContent() {
                     className="h-4 w-4 accent-burgundy"
                   />
                   <div>
-                    <p className="text-sm font-semibold text-foreground">Quick</p>
+                    <p className="text-sm font-semibold text-foreground">
+                      1-Day Express Delivery
+                    </p>
                     <p className="text-xs text-taupe">1 business day</p>
                   </div>
                 </div>
-                <span className="text-sm font-bold text-foreground">₹49.00</span>
+                <span className="text-sm font-bold text-emerald-700">FREE</span>
               </label>
             </div>
           </section>
@@ -513,11 +480,11 @@ function CheckoutFormContent() {
                     />
                     <div>
                       <p className="text-sm font-semibold text-foreground">
-                        COD – Rs 49 advance via Cashfree (remaining on delivery)
+                        COD – Rs 99 advance via Cashfree (remaining on delivery)
                       </p>
                       <p className="text-xs text-taupe">
-                        Pay ₹49 advance now via UPI/Card &amp; remaining{" "}
-                        {formatINR(Math.max(0, totalAmount - Math.min(49, totalAmount)))} on delivery
+                        Pay ₹99 advance now via UPI/Card &amp; remaining{" "}
+                        {formatINR(Math.max(0, totalAmount - Math.min(99, totalAmount)))} on delivery
                       </p>
                     </div>
                   </div>
@@ -605,11 +572,11 @@ function CheckoutFormContent() {
                 <>
                   <div className="flex justify-between text-xs font-semibold text-burgundy">
                     <span>Advance Payable Now (via Cashfree)</span>
-                    <span>{formatINR(Math.min(49, totalAmount))}</span>
+                    <span>{formatINR(Math.min(99, totalAmount))}</span>
                   </div>
                   <div className="flex justify-between text-xs text-taupe">
                     <span>Remaining on Delivery (COD)</span>
-                    <span>{formatINR(Math.max(0, totalAmount - Math.min(49, totalAmount)))}</span>
+                    <span>{formatINR(Math.max(0, totalAmount - Math.min(99, totalAmount)))}</span>
                   </div>
                 </>
               )}
@@ -630,7 +597,7 @@ function CheckoutFormContent() {
                 ? "Processing Order..."
                 : paymentMethod === "CASHFREE"
                 ? `Proceed to Pay ${formatINR(totalAmount)}`
-                : `Pay ${formatINR(Math.min(49, totalAmount))} Advance & Place COD Order`}
+                : `Pay ${formatINR(Math.min(99, totalAmount))} Advance & Place COD Order`}
             </button>
           </div>
         </aside>

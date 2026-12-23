@@ -84,7 +84,7 @@ export default function RootLayout({
       <body className="flex min-h-full flex-col bg-background text-foreground">
         <MotionRoot>
           <StoreProvider>
-            <AnnouncementBar text="Complimentary Luxury Gift Wrapping • Free Pan-India Shipping Above ₹999 • Use Code SANTA10" />
+            <AnnouncementBar text="Complimentary Luxury Gift Wrapping • Free 1-Day Delivery on All Orders • Use Code SANTA10" />
             <Header />
             <main className="flex-1">{children}</main>
             <Footer />
